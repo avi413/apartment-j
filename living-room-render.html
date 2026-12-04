@@ -116,6 +116,40 @@ body.capture #panel,body.capture #veil{display:none}
   #caption b{font-size:18px}
 }
 @media (prefers-reduced-motion: reduce){ #panel,#caption,#veil{transition:none} }
+
+/* ---- panel toggle ---- */
+#panelClose{position:absolute;top:8px;left:8px;width:28px;height:28px;border:0;background:transparent;
+  color:var(--muted);font-size:20px;line-height:1;cursor:pointer;border-radius:6px;display:flex;align-items:center;justify-content:center;z-index:1}
+#panelClose:hover{background:var(--accent-soft);color:var(--ink)}
+#showPanel{position:absolute;z-index:10;
+  top:calc(env(safe-area-inset-top,0px)+16px);right:max(16px,env(safe-area-inset-right,0px));
+  width:40px;height:40px;border:1px solid var(--line);border-radius:50%;
+  background:var(--panel);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  box-shadow:var(--shadow);cursor:pointer;font-size:18px;color:var(--ink);
+  display:none;align-items:center;justify-content:center}
+@media(max-width:680px){
+  #showPanel{top:auto;bottom:calc(env(safe-area-inset-bottom,0px)+14px);right:14px}
+}
+
+/* ---- joystick ---- */
+#joyWrap{position:absolute;z-index:8;
+  left:max(20px,env(safe-area-inset-left,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px)+24px);
+  display:none;user-select:none;-webkit-user-select:none}
+#joyPad{width:112px;height:112px;border-radius:50%;
+  background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.22);
+  touch-action:none;position:relative}
+#joyThumb{position:absolute;width:46px;height:46px;border-radius:50%;
+  background:rgba(255,255,255,.27);border:2px solid rgba(255,255,255,.55);
+  top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;will-change:transform}
+#joyLookZone{position:absolute;z-index:7;
+  right:max(20px,env(safe-area-inset-right,0px));
+  bottom:calc(env(safe-area-inset-bottom,0px)+24px);
+  width:112px;height:112px;border-radius:50%;pointer-events:none;
+  border:2px dashed rgba(255,255,255,.13);display:none;
+  align-items:center;justify-content:center;
+  color:rgba(255,255,255,.32);font-size:12px;text-align:center;direction:rtl}
+body.walk-joy #joyWrap,body.walk-joy #joyLookZone{display:flex}
 </style>
 </head>
 <body>
@@ -123,6 +157,7 @@ body.capture #panel,body.capture #veil{display:none}
   <div id="stage" aria-label="מודל תלת־ממדי של הדירה"></div>
   <div id="caption" aria-live="polite"><b id="capRoom">סלון</b><span id="capTime"></span></div>
   <aside id="panel">
+    <button id="panelClose" aria-label="הסתר פאנל" title="הסתר">✕</button>
     <header>
       <h1>דירה דגם J</h1>
       <p class="sub">6 חדרים · <bdi id="netArea">114</bdi> מ״ר נטו · מרפסת <bdi id="balcArea">17.9</bdi> מ״ר</p>
@@ -176,6 +211,9 @@ body.capture #panel,body.capture #veil{display:none}
     <p class="foot">המידות לפי תוכנית האדריכלות (קנ״מ 1:50). חדר ההורים מחולק בקיר חדש לשני חדרי ילדים, ולחדר הילדים הראשון נכנסים בדלת קו אפס מהסלון. גובה תקרה 2.70 מ׳. הצפון בראש התוכנית, ומיקום השמש מחושב לקו הרוחב של מרכז הארץ. הריהוט והנוף להמחשה.</p>
   </aside>
   <canvas id="minimap" hidden aria-label="מפה מוקטנת. לחיצה מעבירה למקום שנבחר"></canvas>
+  <button id="showPanel" aria-label="הצג פאנל">☰</button>
+  <div id="joyWrap" aria-hidden="true"><div id="joyPad"><div id="joyThumb"></div></div></div>
+  <div id="joyLookZone" aria-hidden="true">הסתכלות</div>
   <div id="veil">מכין את ההדמיה…</div>
   <div id="nogl" hidden><p>הדפדפן הזה לא מאפשר WebGL, ולכן אי אפשר להציג את ההדמיה. נסו לפתוח את הדף בדפדפן אחר.</p></div>
 </div>
@@ -2027,8 +2065,8 @@ addEventListener('blur', () => keysDown.clear());
 function updateWalk(dt) {
   const k = keysDown;
   cam.yaw += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * 1.8 * dt;
-  let f = (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0) - (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0);
-  let s = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
+  let f = ((k.has('ArrowUp') || k.has('KeyW') ? 1 : 0) - (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0)) || vAxis.fwd;
+  let s = ((k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0)) || vAxis.side;
   const len = Math.hypot(f, s); if (len > 1) { f /= len; s /= len; }
   const speed = (k.has('ShiftLeft') || k.has('ShiftRight') ? 280 : 130) * dt;
   const dx = (-Math.sin(cam.yaw) * f + Math.cos(cam.yaw) * s) * speed, dy = (-Math.cos(cam.yaw) * f - Math.sin(cam.yaw) * s) * speed;
@@ -2213,6 +2251,7 @@ function setMode(m, at) {
     camera.fov = 40; camera.updateProjectionMatrix(); controls.update();
   }
   frameView(); drawMiniBase(); markRoom(); applyTime();
+  document.body.classList.toggle('walk-joy', walk && coarse);
 }
 $('#mOrbit').onclick = () => setMode('orbit');
 $('#mWalk').onclick = () => setMode('walk');
@@ -2360,6 +2399,65 @@ function frame() {
   if (recorder) composite();
   requestAnimationFrame(frame);
 }
+
+/* ------------------------------------------------------------------ */
+/* Panel toggle                                                         */
+/* ------------------------------------------------------------------ */
+(function() {
+  const panel = $('#panel'), show = $('#showPanel'), close = $('#panelClose');
+  function hidePanel() { panel.hidden = true; show.style.display = 'flex'; }
+  function showPanel() { panel.hidden = false; show.style.display = 'none'; }
+  close.addEventListener('click', hidePanel);
+  show.addEventListener('click', showPanel);
+})();
+
+/* ------------------------------------------------------------------ */
+/* Mobile joystick (walk mode on touch devices)                        */
+/* ------------------------------------------------------------------ */
+const vAxis = { fwd: 0, side: 0 };
+(function() {
+  const pad = $('#joyPad'), thumb = $('#joyThumb');
+  const R = 54, TR = 23;
+  let joyId = null, joyOrigin = null;
+
+  function setThumb(dx, dy) {
+    const len = Math.hypot(dx, dy), cap = Math.min(len, R - TR);
+    const nx = len > 0 ? dx / len : 0, ny = len > 0 ? dy / len : 0;
+    const tx = nx * cap, ty = ny * cap;
+    thumb.style.transform = `translate(calc(-50% + ${tx}px), calc(-50% + ${ty}px))`;
+    vAxis.side = nx * Math.min(len / R, 1);
+    vAxis.fwd  = -ny * Math.min(len / R, 1);
+  }
+
+  pad.addEventListener('touchstart', e => {
+    e.preventDefault();
+    if (joyId !== null) return;
+    const t = e.changedTouches[0];
+    joyId = t.identifier;
+    const r = pad.getBoundingClientRect();
+    joyOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    if (mode !== 'walk') { setMode('walk'); startWalking(); }
+    else startWalking();
+  }, { passive: false });
+
+  pad.addEventListener('touchmove', e => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier !== joyId) continue;
+      setThumb(t.clientX - joyOrigin.x, t.clientY - joyOrigin.y);
+    }
+  }, { passive: false });
+
+  function endJoy(e) {
+    for (const t of e.changedTouches) {
+      if (t.identifier !== joyId) continue;
+      joyId = null; joyOrigin = null;
+      setThumb(0, 0); vAxis.fwd = 0; vAxis.side = 0;
+    }
+  }
+  pad.addEventListener('touchend', endJoy);
+  pad.addEventListener('touchcancel', endJoy);
+})();
 
 setShotNow(state.shot);
 applyTime();
