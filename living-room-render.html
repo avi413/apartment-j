@@ -197,9 +197,9 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
     <section>
       <h2>פינת האוכל</h2>
       <div class="chips" role="group" aria-label="פינת האוכל">
-        <button class="chip" id="tGuests" type="button" aria-pressed="false">פתיחת השולחן לאירוח · 11</button>
+        <button class="chip" id="tGuests" type="button" aria-pressed="false">פתיחת השולחן לאירוח · 13</button>
       </div>
-      <p class="hint">ביום-יום השולחן 180 × 90 לשבעה: ספסל לשלושה בצד המטבח, שלושה כיסאות ואחד בראש. בלחיצה הוא נפתח ל-300 ונוספים ארבעה כיסאות: אחד-עשר סועדים.</p>
+      <p class="hint">ביום-יום השולחן 180 × 90 לשבעה: ספסל לשלושה בצד המטבח, שלושה כיסאות ואחד בראש. בלחיצה הוא נפתח ל-360 ונוספים שישה כיסאות: שלושה-עשר סועדים.</p>
     </section>
     <section>
       <h2>מידות וקנה מידה</h2>
@@ -1771,8 +1771,8 @@ if (FIX.soft) {   // fix 2: textiles at the openings, a sheer on a ceiling track
 // dining: an oak table runs on from the end of the island, as in the user's references (it replaces the round table
 // and the island stools). Every day it is 180 x 90 and ends before the fridge: seven sit at it, three on a bench on
 // the kitchen side (it slides under the table, so the aisle by the fridge stays clear), three on slim chairs on the
-// living-room side and one at the end. For guests a button opens it on runners to 300 (two 60 cm leaves) and four
-// more chairs come out: eleven. DINING.t runs from 0 (closed) to 1 (open); the end of the table, its leg and the
+// living-room side and one at the end. For guests a button opens it on runners to 360 (three 60 cm leaves) and six
+// more chairs come out: thirteen. DINING.t runs from 0 (closed) to 1 (open); the end of the table, its leg and the
 // head chair slide out, the leaves fill the gap.
 M.tableOak = std(0xbf966a, 0.5);
 function slimChair(g) {   // oak frame, cream boucle seat and back; 46 wide
@@ -1789,7 +1789,7 @@ function bench(g, w) {    // oak, a cream boucle cushion
 const DINING = { t: params.has('guests') ? 1 : 0, target: params.has('guests') ? 1 : 0, base: new THREE.Group(), extra: new THREE.Group(), end: new THREE.Group() };
 scene.add(DINING.base, DINING.extra, DINING.end);
 {
-  const T0 = 213, FIXL = 120, END = 60, LEAF = 120, Y0 = 485, Y1 = 575, YC = (Y0 + Y1) / 2;
+  const T0 = 213, FIXL = 120, END = 60, LEAF = 180, Y0 = 485, Y1 = 575, YC = (Y0 + Y1) / 2;
   const top = (g, x0, x1) => { wbox(g, x0, x1, Y0, Y1, 71, 75, M.tableOak); wbox(g, x0, x1, Y0 + 6, Y1 - 6, 66, 71, M.tableOak); };
   const chair = (g, x, y, f) => g.add(item(x, y, f, slimChair, false));
   // fixed part, the bench and the three chairs that are always there
@@ -1802,8 +1802,8 @@ scene.add(DINING.base, DINING.extra, DINING.end);
   wbox(DINING.end, e0 + END - 20, e0 + END - 10, Y0 + 12, Y1 - 12, 0, 66, M.tableOak); wbox(DINING.end, e0 + END - 28, e0 + END - 2, Y0 + 12, Y1 - 12, 0, 2, M.tableOak);
   wbox(DINING.end, e0 - .3, e0 + .3, Y0 - .1, Y1 + .1, 71.2, 75.1, M.groove, { cast: false });   // the joint, seen once it opens
   chair(DINING.end, e0 + END + 12, YC, 180);
-  // the four extra chairs, out only when the table is open
-  for (const x of [423, 483]) { chair(DINING.extra, x, Y0 - 6, 90); chair(DINING.extra, x, Y1 + 6, -90); }
+  // the six extra chairs, out only when the table is open
+  for (const x of [423, 483, 543]) { chair(DINING.extra, x, Y0 - 6, 90); chair(DINING.extra, x, Y1 + 6, -90); }
   for (const g of [DINING.base, DINING.extra, DINING.end]) mergeStatic(g);
   // the leaves: one box stretched over the gap
   DINING.leaf = new THREE.Mesh(new THREE.BoxGeometry(S, 4 * S, (Y1 - Y0) * S), M.tableOak);
@@ -1816,7 +1816,7 @@ scene.add(DINING.base, DINING.extra, DINING.end);
   };
   DINING.rect = () => [T0, e0 + END + LEAF * ease(DINING.t), Y0, Y1];
   furnRect('שולחן אוכל', [T0, e0 + END, Y0, Y1], 75, { txt: '180 × 90 · נפתח ל-300', show: () => DINING.t < .5 });
-  furnRect('שולחן אוכל פתוח', [T0, e0 + END + LEAF, Y0, Y1], 75, { txt: '300 × 90 · 11 סועדים', show: () => DINING.t >= .5 });
+  furnRect('שולחן אוכל פתוח', [T0, e0 + END + LEAF, Y0, Y1], 75, { txt: '360 × 90 · 13 סועדים', show: () => DINING.t >= .5 });
   furnRect('ספסל', [228, 378, Y1 - 9, Y1 + 29], 47, { w: 150, d: 38 });
   // linear pendant over the closed table
   M.ledBar = std(0xfff4e2, 0.5, 0, { emissive: 0xffe0b0, emissiveIntensity: 1.2 });
@@ -3516,7 +3516,7 @@ $('#tTape').onclick = () => setMeasure('tape', !MEAS.tape);
 $('#tPeople').onclick = () => setMeasure('people', !people.visible);
 function setGuests(v, now) {
   DINING.target = v ? 1 : 0; if (now) { DINING.t = DINING.target; DINING.pose(); }
-  const b = $('#tGuests'); pressed(b, v); b.textContent = v ? 'סגירת השולחן · 7' : 'פתיחת השולחן לאירוח · 11'; shadowsDirty();
+  const b = $('#tGuests'); pressed(b, v); b.textContent = v ? 'סגירת השולחן · 7' : 'פתיחת השולחן לאירוח · 13'; shadowsDirty();
 }
 $('#tGuests').onclick = () => setGuests(!DINING.target);
 setGuests(!!DINING.target, true);
