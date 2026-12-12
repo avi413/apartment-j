@@ -424,9 +424,10 @@ const OUTDOOR_MATS = [];
   }
   // charcoal tower opposite — visible from the balcony and north-facing windows
   const grayTower = new THREE.Color('#6a7078');
-  block((460 - OX) * S - 4, (-432 - 480) * S, 44, 22, GROUND_Y, GROUND_Y + 79, grayTower);
+  const balcEdge = (-229 - OY) * S;   // outer edge of the balcony, metres
+  block((460 - OX) * S - 4, balcEdge - 45 - 11, 44, 22, GROUND_Y, GROUND_Y + 79, grayTower);
   // second tower to its right (also visible from the living-room windows)
-  block((460 - OX) * S + 28, (-432 - 420) * S, 36, 20, GROUND_Y, GROUND_Y + 68, new THREE.Color('#888f96'));
+  block((460 - OX) * S + 40, balcEdge - 60 - 10, 36, 20, GROUND_Y, GROUND_Y + 68, new THREE.Color('#888f96'));
 
   // neighbourhood
   for (let i = 0; i < 230; i++) {
@@ -464,9 +465,9 @@ const OUTDOOR_MATS = [];
   cityLit = v => { cityMat.emissiveIntensity = v; };
 
   // Mediterranean sea — visible to the northwest from the balcony
-  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3a7cb8, roughness: 0.08, metalness: 0.25 });
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3a7cb8, roughness: 0.08, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 3000), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.set(-1800, GROUND_Y + 0.1, -3200); scene.add(sea);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(-1800, GROUND_Y + 3, -3200); scene.add(sea);
   OUTDOOR_MATS.push(seaMat);
 })();
 
