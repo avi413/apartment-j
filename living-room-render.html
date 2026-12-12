@@ -214,7 +214,7 @@ body.touring #joyWrap,body.touring #joyLookZone{display:none!important}
       <summary>חדרים</summary>
       <ul id="rooms"></ul>
     </details>
-    <p class="foot">המידות לפי תוכנית האדריכלות (קנ״מ 1:50). חדר ההורים מחולק בקיר חדש לשני חדרי ילדים, ולחדר הילדים הראשון נכנסים בדלת קו אפס מהסלון. גובה תקרה 2.70 מ׳. הצפון בראש התוכנית, ומיקום השמש מחושב לקו הרוחב של מרכז הארץ. הריהוט והנוף להמחשה.</p>
+    <p class="foot">המידות לפי תוכנית האדריכלות (קנ״מ 1:50). חדר ההורים מחולק בקיר חדש לשני חדרי ילדים, ולחדר הילדים הראשון נכנסים בדלת קו אפס מהסלון. קומה 26. גובה תקרה 2.70 מ׳. הצפון בראש התוכנית, ומיקום השמש מחושב לקו הרוחב של מרכז הארץ. הריהוט והנוף להמחשה.</p>
   </aside>
   <canvas id="minimap" hidden aria-label="מפה מוקטנת. לחיצה מעבירה למקום שנבחר"></canvas>
   <button id="showPanel" aria-label="הצג פאנל">☰</button>
@@ -331,7 +331,7 @@ renderer.domElement.tabIndex = 0;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xcfd6d8, 90, 1700);
+scene.fog = new THREE.Fog(0xcfd6d8, 400, 6000);
 const camera = new THREE.PerspectiveCamera(52, 1, 0.04, 6000);
 const pmrem = new THREE.PMREMGenerator(renderer);
 
@@ -373,7 +373,7 @@ skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial())
 /* ------------------------------------------------------------------ */
 /* Context: the host building and a city around it (seen through the windows) */
 /* ------------------------------------------------------------------ */
-const GROUND_Y = -19;     // the flat sits on the 6th floor
+const GROUND_Y = -81;     // the flat sits on the 26th floor (26 × 3.1 m)
 let cityLit, cityMat;
 const OUTDOOR_MATS = [];
 (function city() {
@@ -416,12 +416,18 @@ const OUTDOOR_MATS = [];
   for (const [x0, x1, y0, y1] of FP) {
     const cx = ((x0 + x1) / 2 - OX) * S, cz = ((y0 + y1) / 2 - OY) * S, w = (x1 - x0) * S + 1.2, d = (y1 - y0) * S + 1.2;
     block(cx, cz, w, d, GROUND_Y, -.34, tints[1]);
-    block(cx, cz, w, d, 3.06, 3.06 + FLR * 7, tints[1]);
+    block(cx, cz, w, d, 3.06, 3.06 + FLR * 4, tints[1]);  // ~4 floors above on a 30-storey tower
   }
-  // the balconies of the flats below
-  for (let k = 1; k * FLR < -GROUND_Y - 1; k++) {
+  // the balconies of the flats below (render 10 floors visible from balcony view)
+  for (let k = 1; k <= 10; k++) {
     const y = -k * FLR; block((460 - OX) * S, (-114 - OY) * S, 9.2, 2.29, y - .32, y + .16, tints[2]);
   }
+  // charcoal tower opposite — visible from the balcony and north-facing windows
+  const grayTower = new THREE.Color('#6a7078');
+  block((460 - OX) * S - 4, (-432 - 480) * S, 44, 22, GROUND_Y, GROUND_Y + 79, grayTower);
+  // second tower to its right (also visible from the living-room windows)
+  block((460 - OX) * S + 28, (-432 - 420) * S, 36, 20, GROUND_Y, GROUND_Y + 68, new THREE.Color('#888f96'));
+
   // neighbourhood
   for (let i = 0; i < 230; i++) {
     const a = r() * Math.PI * 2, rr = 150 + Math.pow(r(), 1.35) * 1050;
@@ -456,6 +462,12 @@ const OUTDOOR_MATS = [];
   }
   trees.castShadow = false; trees.receiveShadow = true; scene.add(trees); OUTDOOR_MATS.push(trees.material);
   cityLit = v => { cityMat.emissiveIntensity = v; };
+
+  // Mediterranean sea — visible to the northwest from the balcony
+  const seaMat = new THREE.MeshStandardMaterial({ color: 0x3a7cb8, roughness: 0.08, metalness: 0.25 });
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 3000), seaMat);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(-1800, GROUND_Y + 0.1, -3200); scene.add(sea);
+  OUTDOOR_MATS.push(seaMat);
 })();
 
 /* ------------------------------------------------------------------ */
