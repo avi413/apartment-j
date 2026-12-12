@@ -144,6 +144,17 @@ body.walk-joy .stick{display:block}
 body.walk-joy #minimap{display:none!important}
 body.walk-joy #caption{top:calc(env(safe-area-inset-top, 0px) + 14px);bottom:auto}
 body.touring .stick{display:none!important}
+
+/* ---- open / close the door you are standing at (E key, or tap) ---- */
+#doorBtn{position:absolute;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom, 0px) + 40px);
+  display:none;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.35);
+  background:rgba(20,24,23,.62);color:#fff;font:600 14px var(--f-body);cursor:pointer;white-space:nowrap;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 2px 12px rgba(0,0,0,.25)}
+#doorBtn.show{display:inline-flex}
+#doorBtn kbd{font:600 12px ui-monospace,monospace;padding:1px 6px;border-radius:5px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35)}
+body.walk-joy #doorBtn{bottom:calc(env(safe-area-inset-bottom, 0px) + 172px)}
+body.walk-joy #doorBtn kbd{display:none}
+body.touring #doorBtn,body.capture #doorBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -176,6 +187,7 @@ body.touring .stick{display:none!important}
         <div><dt><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></dt><dd>הליכה וסיבוב</dd></div>
         <div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>הליכה וצעדי צד</dd></div>
         <div><dt><kbd>Shift</kbd></dt><dd>מהר יותר</dd></div>
+        <div><dt><kbd>E</kbd></dt><dd>פתיחה וסגירה של הדלת הקרובה</dd></div>
         <div><dt>גרירה</dt><dd>הסתכלות, גלגלת מקרבת</dd></div>
       </dl>
       <p class="hint" id="walkHint">לחיצה על זווית מעבירה אליה. החצים מתחילים ללכת מהמקום שבו אתם עומדים.</p>
@@ -208,6 +220,7 @@ body.touring .stick{display:none!important}
   <button id="showPanel" aria-label="הצג פאנל">☰</button>
   <div class="stick" id="joyMove" aria-hidden="true"><b>הליכה</b><i></i></div>
   <div class="stick" id="joyLook" aria-hidden="true"><b>הסתכלות</b><i></i></div>
+  <button id="doorBtn" type="button"><kbd>E</kbd><span></span></button>
   <div id="veil">מכין את ההדמיה…</div>
   <div id="nogl" hidden><p>הדפדפן הזה לא מאפשר WebGL, ולכן אי אפשר להציג את ההדמיה. נסו לפתוח את הדף בדפדפן אחר.</p></div>
 </div>
@@ -698,8 +711,9 @@ for (const d of DOORS) {
   const leaf = new THREE.Mesh(new THREE.BoxGeometry(d.w * S, 1, th * S), mat);
   leaf.position.x = d.w / 2 * S; leaf.castShadow = leaf.receiveShadow = true; g.add(leaf);
   for (const side of [-1, 1]) {
-    const h1 = new THREE.Mesh(new THREE.BoxGeometry(12 * S, 2 * S, 2 * S), M.chrome);
-    h1.position.set((d.kind === 'pocket' ? 4 : d.w - 9) * S, 102 * S, side * (th / 2 + 2.5) * S); g.add(h1);
+    const pocket = d.kind === 'pocket';   // a pocket door has a flush pull, nothing that would catch the jamb
+    const h1 = new THREE.Mesh(pocket ? new THREE.BoxGeometry(2.4 * S, 16 * S, .5 * S) : new THREE.BoxGeometry(12 * S, 2 * S, 2 * S), M.chrome);
+    h1.position.set((pocket ? 4 : d.w - 9) * S, 102 * S, side * (th / 2 + (pocket ? .2 : 2.5)) * S); g.add(h1);
   }
   leaf.userData.door = d; doorMeshes.push(leaf);
   d.g = g; d.base = g.position.clone(); d.leaf = leaf; d.t = d.start ?? 1; d.target = d.t;
@@ -2405,6 +2419,7 @@ function stopWalking() {
 const WALK_HINT = $('#walkHint').textContent;
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.code === 'KeyE') { if (!e.repeat && mode === 'walk' && !tour) { e.preventDefault(); toggleNearDoor(); } return; }
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') { keysDown.add(e.code); return; }
   if (!MOVE_KEYS.includes(e.code)) return;
   e.preventDefault();
@@ -2412,6 +2427,36 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keysDown.delete(e.code));
 addEventListener('blur', () => keysDown.clear());
+// the door you are standing at: within 1.5 m and ahead of you, or within a step in any direction
+let nearDoor = null, doorKey = '';
+function doorInReach() {
+  const fx = -Math.sin(cam.yaw), fy = -Math.cos(cam.yaw);
+  let best = null, bd = 1e9;
+  for (const d of DOORS) {
+    const dx = d.mid[0] - cam.x, dy = d.mid[1] - cam.y, dist = Math.hypot(dx, dy);
+    if (dist > 150 || (dist > 70 && (dx * fx + dy * fy) / dist < 0.4)) continue;
+    if (dist < bd) { bd = dist; best = d; }
+  }
+  return best;
+}
+function toggleNearDoor() {
+  const d = nearDoor; if (!d) return;
+  const open = d.target <= 0.5;
+  if (!open && circleRect(cam.x, cam.y, RAD + 4, d.rect)) return;   // standing in the doorway: don't shut it on yourself
+  if (!walking) startWalking();
+  d.target = open ? 1 : 0;
+}
+const doorBtn = $('#doorBtn'), doorLbl = doorBtn.querySelector('span');
+doorBtn.addEventListener('click', e => { e.stopPropagation(); toggleNearDoor(); });
+function updateDoorPrompt() {
+  nearDoor = mode === 'walk' && !tour && !CAPTURE ? doorInReach() : null;
+  const key = nearDoor ? nearDoor.name + (nearDoor.target > 0.5 ? ':open' : ':shut') : '';
+  if (key === doorKey) return;
+  doorKey = key; doorBtn.classList.toggle('show', !!nearDoor);
+  if (!nearDoor) return;
+  const verb = nearDoor.target > 0.5 ? 'סגירת' : 'פתיחת';
+  doorLbl.textContent = nearDoor.name === 'דלת הכניסה' ? `${verb} דלת הכניסה` : `${verb} הדלת · ${nearDoor.name}`;
+}
 function updateWalk(dt) {
   const k = keysDown;
   cam.yaw += ((k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0)) * 1.8 * dt;
@@ -2751,6 +2796,7 @@ function frame() {
     if (fly.k >= 1) fly = null;
   }
   if (mode === 'walk') { drawMini(); markRoom(); }
+  updateDoorPrompt();
   updateCaption();
   renderFrame();
   if (recorder) composite();
