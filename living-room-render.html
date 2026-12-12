@@ -536,7 +536,7 @@ const TEX = {
 TEX.stone2 = canvasTex(1024, (g, s) => {
   const n = 4, cs = s / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const v = 229 + (rnd() - .5) * 9; g.fillStyle = `rgb(${v | 0},${(v - 4) | 0},${(v - 11) | 0})`; g.fillRect(i * cs, j * cs, cs, cs);
+    const v = 234 + (rnd() - .5) * 7; g.fillStyle = `rgb(${v | 0},${(v - 5) | 0},${(v - 13) | 0})`; g.fillRect(i * cs, j * cs, cs, cs);
     for (let k = 0; k < 5; k++) { const x = i * cs + rnd() * cs, y = j * cs + rnd() * cs, r = 30 + rnd() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(${rnd() < .5 ? '255,255,250' : '170,160,145'},${(rnd() * .08).toFixed(3)})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr;
       g.save(); g.beginPath(); g.rect(i * cs, j * cs, cs, cs); g.clip(); g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore(); }
@@ -607,7 +607,7 @@ const FOOT = [[0, 1019, 0, 717], [1019, 1040, 0, 717], [1040, 1176, 220, 717], [
 const floors = [];
 const FLOOR_LOOK = { stone: 0.55, wood: 0.6, tile: 0.35, deck: 0.85, concrete: 0.95 };
 function floorRect([x0, x1, y0, y1], key, z = 0.3) {
-  const big = FIX.soft && key === 'stone', ts = big ? 240 : 120;
+  const big = FIX.soft && key === 'stone', ts = big ? 360 : 120;
   const t = (big ? TEX.stone2 : TEX[key]).clone(); t.needsUpdate = true;
   t.repeat.set((x1 - x0) / ts, (y1 - y0) / ts);
   t.offset.set((x0 / ts) % 1, (-y1 / ts) % 1);
@@ -779,8 +779,8 @@ function desk(g, w, d) {
   lcyl(g, w / 2 - 14, -d / 2 + 12, 6, 7, 75, 77, M.black); lcyl(g, w / 2 - 14, -d / 2 + 12, 1, 1, 77, 110, M.black); lcyl(g, w / 2 - 14, -d / 2 + 12, 6, 10, 104, 118, M.shade);
 }
 function tvUnit(g, w, d) {
-  lbox(g, -w / 2, w / 2, -d / 2, d / 2, 10, 48, M.walnut);
-  lbox(g, -w / 2 + 4, w / 2 - 4, -d / 2 + 3, d / 2 - 3, 0, 10, M.black);
+  lbox(g, -w / 2, w / 2, -d / 2, d / 2, 10, 48, M.oakFine);
+  lbox(g, -w / 2 + 4, w / 2 - 4, -d / 2 + 3, d / 2 - 3, 0, 10, M.plinth);
   for (const x of [-w / 6, w / 6]) lbox(g, x - .4, x + .4, d / 2, d / 2 + .4, 12, 46, M.groove);
   lbox(g, -16, 16, -d / 2 + 6, -d / 2 + 22, 48, 50, M.black); lbox(g, -3, 3, -d / 2 + 8, -d / 2 + 12, 50, 62, M.black);
   const sw = Math.min(83, w / 2 - 8);   // 75" screen on a 190 cm unit
@@ -820,7 +820,7 @@ function gamingChair(g) {
   lbox(g, -12, 12, -16, -15.2, 72, 132, M.accentRed);
   lbox(g, -26, -22, -18, 18, 54, 68, M.black); lbox(g, 22, 26, -18, 18, 54, 68, M.black);
 }
-function floorLamp(g) { lcyl(g, 0, 0, 15, 15, 0, 3, M.black); lcyl(g, 0, 0, 1.4, 1.4, 3, 150, M.black, 8); lcyl(g, 0, 0, 15, 21, 146, 176, M.shade); }
+function floorLamp(g) { lcyl(g, 0, 0, 15, 15, 0, 3, M.brass); lcyl(g, 0, 0, 1.4, 1.4, 3, 150, M.brass, 8); lcyl(g, 0, 0, 15, 21, 146, 176, M.shade); }
 function toilet(g) { // back of the concealed cistern sits on the wall at local y = -14
   lbox(g, -25, 25, -14, 0, 0, 112, M.porcelain);
   lbox(g, -10, 10, -.2, .8, 92, 106, M.chrome);
@@ -1036,13 +1036,13 @@ function stoolSoft(g) {
   for (const sx of [-1, 1]) lcyl(g, sx * 11, -17, .9, .9, zs, zs + 8, M.oakFine, 8);
 }
 function coffeeTableSoft(g, w, d) {
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 3.4 * S, 64), M.walnutFine);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 3.4 * S, 64), M.oakFine);
   top.scale.set(w * S, 1, d * S); top.position.y = 38.3 * S; top.castShadow = top.receiveShadow = true; g.add(top);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 36.6 * S, 48), M.walnutFine);
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(.5, .5, 36.6 * S, 48), M.oakFine);
   base.scale.set(w * .55 * S, 1, d * .42 * S); base.position.y = 18.3 * S; base.castShadow = base.receiveShadow = true; g.add(base);
   rbox(g, -16, 6, -10, 12, 40, 43.5, .6, M.books[3]); rbox(g, -14, 4, -9, 11, 43.5, 46, .6, M.books[2]);
   lcyl(g, 20, -6, 9, 5, 40, 46, M.travertine, 24);
-  const bowl = new THREE.Mesh(new THREE.SphereGeometry(8 * S, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.potDark);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(8 * S, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.ceramic);
   bowl.position.set(20 * S, 52 * S, -6 * S); g.add(bowl);
 }
 // pendant: matte dome with a glowing inside, hung at the right height over the table
@@ -1215,12 +1215,13 @@ if (FIX.soft) {
 
 // round dining table on a turned pedestal
 function roundTable(g, r, h) {
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(r * S, (r - 1) * S, 3.2 * S, 72), FIX.soft ? M.oakFine : M.oak);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(r * S, (r - 1) * S, 3.2 * S, 72), M.cream);
   top.position.y = (h - 1.6) * S; top.castShadow = top.receiveShadow = true; g.add(top);
   const prof = [[0, 0], [30, 0], [30, 1.6], [24, 3], [9, 9], [6, 18], [5.5, h - 12], [9, h - 5], [16, h - 3.2], [0, h - 3.2]].map(([x, y]) => new THREE.Vector2(x * S, y * S));
-  const base = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), M.black); base.castShadow = base.receiveShadow = true; g.add(base);
+  const base = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), M.cream); base.castShadow = base.receiveShadow = true; g.add(base);
   const bp = [[0, 0], [6, 0], [12, 4], [14, 9], [13.3, 9], [11.3, 4.6], [5.6, 1], [0, 1]].map(([x, y]) => new THREE.Vector2(x * S, y * S));
-  const bowl = new THREE.Mesh(new THREE.LatheGeometry(bp, 32), M.potDark); bowl.position.y = h * S; bowl.castShadow = true; g.add(bowl);
+  const turn = new THREE.Mesh(new THREE.CylinderGeometry(r * .48 * S, r * .48 * S, 2 * S, 64), M.cream); turn.position.y = (h + 1) * S; turn.castShadow = turn.receiveShadow = true; g.add(turn);
+  const bowl = new THREE.Mesh(new THREE.LatheGeometry(bp, 32), M.ceramic); bowl.position.y = (h + 2) * S; bowl.castShadow = true; g.add(bowl);
 }
 // hallway closet, 40 cm deep, handleless (push to open) so the corridor stays clean
 function hallCloset(g, w, d, h) {
@@ -1238,6 +1239,122 @@ function pouf(g) {
   const prof = [[0, 0], [21, 0], [23.5, 1.5], [24.5, 8], [24.5, 34], [23.2, 40], [19, 42.6], [0, 43.2]].map(([x, y]) => new THREE.Vector2(x * S, y * S));
   const m = new THREE.Mesh(new THREE.LatheGeometry(prof, 44), M.poufFab); m.castShadow = m.receiveShadow = true; g.add(m);
 }
+/* ------------------------------------------------------------------ */
+/* Styling: warm-neutral designer palette (cream, greige, light oak,   */
+/* marble, boucle), fluted joinery, glass pendants, ceiling tracks     */
+/* ------------------------------------------------------------------ */
+M.wall.color.set(0xeeeae3); M.ceiling.color.set(0xf7f5f1);
+M.sofaFab.color.set(0xcbc2b4); M.sofaFab.sheenColor.set(0xf2ece3);
+M.pillowSand.color.set(0xe3d7c4); M.pillowRust.color.set(0xa65f43);
+M.pillowOlive.color.set(0xb98a6c); M.pillowOlive.sheenColor.set(0xe8cdb8);
+M.throwFab.color.set(0xd8cab3);
+M.poufFab.color.set(0xe6dfd3); M.poufFab.sheenColor.set(0xfbf8f2);
+M.stoolFab.color.set(0xd9cfc0); M.stoolFab.sheenColor.set(0xf5efe6);
+M.oakFine.color.set(0xd0b48f);
+M.rug1.color.set(0xe2d9ca);
+M.boucle = fabric(0xddd3c5, 0xf7f1e8, 0.97);
+M.cabinet = std(0xe5ddd1, 0.62); M.plinth = std(0x7d756a, 0.8);
+M.cream = std(0xebe5db, 0.45); M.ceramic = std(0xe9e3d9, 0.5);
+M.track = std(0x1d1f21, 0.5, 0.2);
+M.ledLine = std(0xffffff, 0.4, 0, { emissive: 0xfff3e2, emissiveIntensity: 0.8 });
+M.clearGlass = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.22, depthWrite: false });
+
+// light marble with soft clouding and diagonal beige veins
+function marbleCanvas(seed) {
+  let sd = seed; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  return canvas2(1024, (g, s) => {
+    g.fillStyle = '#f1ece4'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 46; i++) {
+      const x = r() * s, y = r() * s, rr = 50 + r() * 220, gr = g.createRadialGradient(x, y, 0, x, y, rr);
+      gr.addColorStop(0, r() < .55 ? `rgba(222,208,190,${(.1 + r() * .14).toFixed(3)})` : `rgba(255,252,247,${(.2 + r() * .2).toFixed(3)})`);
+      gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - rr, y - rr, 2 * rr, 2 * rr);
+    }
+    for (let v = 0; v < 8; v++) {
+      let x = -60 + r() * s * .5, y = r() * s, a = -.35 + (r() - .5) * .5;
+      const main = v < 3, pts = [];
+      for (let k = 0; k < 180 && x < s + 60; k++) { a = Math.max(-.9, Math.min(.5, a + (r() - .5) * .35)); x += Math.cos(a) * 9; y += Math.sin(a) * 9; pts.push([x, y]); }
+      for (const [w, col] of [[main ? 14 : 6, `rgba(200,180,155,${main ? .14 : .08})`], [main ? 2.4 : 1, `rgba(150,124,98,${main ? .38 : .22})`]]) {
+        g.strokeStyle = col; g.lineWidth = w; g.lineJoin = g.lineCap = 'round'; g.beginPath();
+        pts.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.stroke();
+      }
+    }
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${r() < .5 ? '255,255,255' : '120,100,80'},${(r() * .035).toFixed(3)})`; g.fillRect(r() * s, r() * s, 1.5, 1.5); }
+  });
+}
+M.marble = new THREE.MeshStandardMaterial({ map: texFrom(marbleCanvas(77)), roughness: 0.22 });
+
+// vertical flutes ~3 cm wide: a shaded colour map plus a matching bump map
+const fluteCanvas = dark => canvas2(256, (g, s) => {
+  for (let x = 0; x < s; x++) {
+    const p = Math.pow(Math.sin(((x % 32) + .5) / 32 * Math.PI), .55), v = Math.round(255 * (dark ? .82 + .18 * p : p));
+    g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, 0, 1, s);
+  }
+});
+const FLUTE_COL = fluteCanvas(true), FLUTE_BUMP = fluteCanvas(false);
+function fluteMat(color, lenCm) {
+  const map = texFrom(FLUTE_COL, 1, true), bump = texFrom(FLUTE_BUMP, 1, false);
+  map.repeat.set(lenCm / 24, 1); bump.repeat.set(lenCm / 24, 1);
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.6, map, bumpMap: bump, bumpScale: 1.2 });
+}
+// box faces in wbox order: +x, -x, top, bottom, +y (south), -y (north)
+function flutedBox(x0, x1, y0, y1, z0, z1, color, faces) {
+  const fx = fluteMat(color, y1 - y0), fy = fluteMat(color, x1 - x0), plain = M.cabinet;
+  const mats = [faces.includes('E') ? fx : plain, faces.includes('W') ? fx : plain, plain, plain, faces.includes('S') ? fy : plain, faces.includes('N') ? fy : plain];
+  return wbox(furn, x0, x1, y0, y1, z0, z1, mats);
+}
+
+// upholstered tub chair: boucle seat, curved back, slim oak legs
+function diningChair(g) {
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(1.5 * S, 1.1 * S, 41 * S, 10), M.oakFine);
+    leg.position.set(sx * 15 * S, 20.5 * S, sy * 15 * S); leg.rotation.set(-sy * 3 * deg, 0, sx * 3 * deg);
+    leg.castShadow = leg.receiveShadow = true; g.add(leg);
+  }
+  const prof = [[0, 0], [21, 0], [23.2, 1], [24, 3.6], [23.4, 6.6], [21, 8.4], [0, 9]].map(([x, y]) => new THREE.Vector2(x * S, y * S));
+  const seat = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), M.boucle);
+  seat.position.y = 40 * S; seat.castShadow = seat.receiveShadow = true; g.add(seat);
+  const arc = 1.25 * Math.PI, R = 19.5, tube = 3.8, k = 3.4;
+  const bg = new THREE.TorusGeometry(R * S, tube * S, 14, 48, arc);
+  bg.rotateZ(Math.PI / 2 - arc / 2); bg.rotateX(-Math.PI / 2); bg.scale(1, k, 1);
+  const back = new THREE.Mesh(bg, M.boucle);
+  back.position.set(0, 63 * S, -1 * S); back.rotation.x = -6 * deg; back.castShadow = back.receiveShadow = true; g.add(back);
+  const capGeo = new THREE.SphereGeometry(tube * S, 16, 12);
+  for (const th of [Math.PI / 2 - arc / 2, Math.PI / 2 + arc / 2]) {
+    const cap = new THREE.Mesh(capGeo, M.boucle); cap.position.set(Math.cos(th) * R * S, 0, -Math.sin(th) * R * S); cap.scale.y = k; back.add(cap);
+  }
+}
+// frosted glass cylinder under a small wooden cap
+function glassPendant(cx, cy, z) {
+  wcyl(furn, cx, cy, .25, .25, z + 22, H, M.black, { seg: 6, cast: false, hang: true });
+  wcyl(furn, cx, cy, 4, 4, H - 1.2, H, M.black, { cast: false, hang: true });
+  wcyl(furn, cx, cy, 3.4, 3.4, z + 15, z + 22, M.walnutFine, { seg: 20, hang: true });
+  wcyl(furn, cx, cy, 6.5, 6.5, z, z + 15, M.shade, { seg: 28, hang: true });
+}
+// black hub with clear glass globes at different heights
+function globePendant(cx, cy, z) {
+  wcyl(furn, cx, cy, .5, .5, z, H, M.black, { seg: 6, cast: false, hang: true });
+  wcyl(furn, cx, cy, 4.5, 4.5, H - 1.2, H, M.black, { cast: false, hang: true });
+  wcyl(furn, cx, cy, 1.6, 1.6, z - 6, z + 4, M.black, { cast: false, hang: true });
+  for (const [a, len, dz] of [[0, 30, 0], [90, 26, -6], [180, 30, -2], [270, 24, -12]]) {
+    const ex = cx + Math.round(Math.cos(a * deg)) * len, ey = cy + Math.round(Math.sin(a * deg)) * len;
+    wbox(furn, Math.min(cx, ex) - .5, Math.max(cx, ex) + .5, Math.min(cy, ey) - .5, Math.max(cy, ey) + .5, z - .5, z + .5, M.black, { cast: false, hang: true });
+    const gz = z - 13 + dz;
+    wcyl(furn, ex, ey, .45, .45, gz + 12, z, M.black, { seg: 6, cast: false, hang: true });
+    wcyl(furn, ex, ey, 2.4, 2.4, gz + 10, gz + 13, M.black, { cast: false, hang: true });
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(11 * S, 28, 18), M.clearGlass);
+    globe.position.set((ex - OX) * S, gz * S, (ey - OY) * S); globe.userData.hang = true; globe.layers.set(1); furn.add(globe);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(2.6 * S, 12, 8), M.shade);
+    b.position.copy(globe.position); b.userData.hang = true; furn.add(b);
+  }
+}
+// slim black magnetic track recessed in the ceiling, with linear LED modules
+function ceilingTrack(axis, a0, a1, at, leds) {
+  const box = (s0, s1, half, z0, z1, mat) => axis === 'x' ? wbox(furn, s0, s1, at - half, at + half, z0, z1, mat, { cast: false, hang: true })
+    : wbox(furn, at - half, at + half, s0, s1, z0, z1, mat, { cast: false, hang: true });
+  box(a0, a1, 2, H - 2.5, H, M.track);
+  for (const [s0, s1] of leds) box(s0, s1, 1.1, H - 2.8, H - 2.5, M.ledLine);
+}
+
 /* ------------------------------------------------------------------ */
 /* Furnishing, room by room                                            */
 /* ------------------------------------------------------------------ */
@@ -1261,43 +1378,45 @@ if (FIX.soft) {   // fix 2: textiles at the openings, a sheer on a ceiling track
 // dining: a round table for seven (140 cm), shown closed: chairs pushed in and the set ~30 cm from the bathroom wall,
 // so the walkway to the island is ~1.1 m; one large pendant over the centre
 item(555, 448, 0, g => roundTable(g, 70, 75));
-for (let i = 0; i < 7; i++) { const a = 180 + i * 360 / 7; item(555 + Math.cos(a * deg) * 72, 448 + Math.sin(a * deg) * 72, a + 180, g => chair(g), false); }
-pendant(555, 448);
-art(655.5, 658, 390, 500, 110, 185, 3);
+for (let i = 0; i < 7; i++) { const a = 180 + i * 360 / 7; item(555 + Math.cos(a * deg) * 72, 448 + Math.sin(a * deg) * 72, a + 180, diningChair, false); }
+globePendant(555, 448, 172);
+flutedBox(651, 658, 334, 505, 0, H - .5, 0xe3dbcf, 'W'); obstacles.push([651, 658, 334, 505]);
+ceilingTrack('x', 60, 640, 618, [[90, 150], [250, 330], [450, 510]]);
+ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
 // kitchen: wall-to-wall run on the fridge wall + an island parallel to it
 (function kitchen() {
   // for seven: a 110 cm working aisle (was 88), the hob moves to the back wall under a wall hood, the island takes the
   // sink and the dishwasher and seats four, and a French-door fridge
   const P = furn;
-  wbox(P, 30, 90, 702, 766, 0, 226, M.white);                                   // oven + pantry column
+  wbox(P, 30, 90, 702, 766, 0, 226, M.cabinet);                                   // oven + pantry column
   wbox(P, 34, 86, 700.6, 702, 80, 138, M.screen);
   wbox(P, 34, 86, 700.6, 702, 150, 151, M.groove, { cast: false });
-  wbox(P, 90, 393, 706, 766, 0, 10, M.black); wbox(P, 90, 393, 702, 766, 10, 86, M.white);
+  wbox(P, 90, 393, 706, 766, 0, 10, M.plinth); wbox(P, 90, 393, 702, 766, 10, 86, M.cabinet);
   for (const x of [150, 195, 285, 340]) wbox(P, x - .4, x + .4, 701.4, 702, 12, 84, M.groove, { cast: false });
-  wbox(P, 90, 393, 700, 766, 86, 90, M.stoneTop);
+  wbox(P, 90, 393, 700, 766, 86, 90, M.marble);
   wbox(P, 195, 285, 710, 758, 90, 90.6, M.black);                                // 90 cm hob, five zones
   for (const [bx, by, r] of [[213, 724, 8], [267, 724, 8], [240, 734, 10], [213, 746, 7], [267, 746, 7]]) wcyl(P, bx, by, r, r, 90.6, 91.1, M.burner, { cast: false });
-  wbox(P, 90, 393, 763.5, 766, 90, 150, M.backsplash, { cast: false });
-  wbox(P, 90, 190, 732, 766, 150, 226, M.white, { hang: true }); wbox(P, 290, 393, 732, 766, 150, 226, M.white, { hang: true });
+  wbox(P, 90, 393, 763.5, 766, 90, 150, M.marble, { cast: false });
+  wbox(P, 90, 190, 732, 766, 150, 226, M.cabinet, { hang: true }); wbox(P, 290, 393, 732, 766, 150, 226, M.cabinet, { hang: true });
   for (const x of [140, 341]) wbox(P, x - .4, x + .4, 731.4, 732, 152, 224, M.groove, { hang: true, cast: false });
-  if (FIX.scale) { wbox(P, 192, 288, 712, 766, 155, 161, M.steel); wbox(P, 194, 286, 714, 766, 154.6, 155, M.groove, { cast: false }); wbox(P, 210, 270, 738, 766, 161, 226, M.steel); }   // fix 3: 65 cm above the hob
+  if (FIX.scale) { wbox(P, 192, 288, 712, 766, 155, 161, M.cabinet); wbox(P, 194, 286, 714, 766, 154.6, 155, M.groove, { cast: false }); wbox(P, 210, 270, 738, 766, 161, 226, M.cabinet); }   // fix 3: 65 cm above the hob
   else { wbox(P, 200, 280, 716, 766, 178, 192, M.steel, { hang: true }); wbox(P, 234, 246, 754, 766, 192, 226, M.steel, { hang: true }); }
-  wbox(P, 30, 484, 732, 766, 226, H, M.white, { hang: true });                  // top row up to the ceiling
-  wbox(P, 393, 484, 682, 766, 0, 226, M.white);                                 // French-door fridge
-  wbox(P, 396, 438, 680, 682, 4, 222, M.steel); wbox(P, 439, 481, 680, 682, 4, 222, M.steel);
-  wbox(P, 434, 436.5, 677, 680, 92, 152, M.chrome); wbox(P, 441.5, 444, 677, 680, 92, 152, M.chrome);
+  wbox(P, 30, 484, 732, 766, 226, H, M.cabinet, { hang: true });                  // top row up to the ceiling
+  wbox(P, 393, 484, 682, 766, 0, 226, M.cabinet);                                 // French-door fridge
+  wbox(P, 396, 438, 680, 682, 4, 222, M.cabinet); wbox(P, 439, 481, 680, 682, 4, 222, M.cabinet);
+  wbox(P, 434, 436.5, 677, 680, 92, 152, M.brass); wbox(P, 441.5, 444, 677, 680, 92, 152, M.brass);
   obstacles.push([30, 393, 700, 766], [393, 484, 680, 766]);
   // island 250 x 100: drawers, sink and dishwasher on the cook's side, a 30 cm overhang for four stools
-  wbox(P, 106, 344, 524, 586, 0, 10, M.black); wbox(P, 100, 350, 520, 590, 10, 86, M.oak);
+  wbox(P, 106, 344, 524, 586, 0, 10, M.plinth); flutedBox(100, 350, 520, 590, 10, 86, 0xe2d9cc, 'NEW');
   for (const x of [160, 290]) wbox(P, x - .4, x + .4, 590, 590.6, 12, 84, M.groove, { cast: false });
   for (const z of [38, 62]) wbox(P, 100, 160, 590, 590.6, z - .4, z + .4, M.groove, { cast: false });
-  wbox(P, 100, 350, 490, 590, 86, 90, M.stoneTop);
+  wbox(P, 100, 350, 490, 590, 86, 90, M.marble);
   wbox(P, 188, 262, 538, 580, 89.8, 90.2, M.sinkDark, { cast: false });
   wcyl(P, 225, 531, 1.6, 1.6, 90, 124, M.chrome, { seg: 10 }); wbox(P, 223.5, 226.5, 531, 552, 121, 124, M.chrome);
   obstacles.push([100, 350, 490, 590]);
   for (const x of [133, 194, 256, 317]) item(x, FIX.scale ? 470 : 465, 90, stool, false);
-  for (const x of [150, 225, 300]) FIX.soft ? pendantSoft(x, 540, 158, 11) : pendant(x, 540, 170);
-  item(360, 735, 0, g => { lcyl(g, 0, 0, 10, 10, 90, 92, M.walnut); lcyl(g, 0, 0, 7, 6, 92, 104, M.cushion2); }, false);
+  for (const x of [150, 225, 300]) glassPendant(x, 540, 150);
+  item(360, 735, 0, g => { lcyl(g, 0, 0, 10, 10, 90, 92, M.ceramic); lcyl(g, 0, 0, 7, 6, 92, 104, M.cushion2); }, false);
 })();
 
 // kids' room 1 (entered through the flush door in the TV wall)
@@ -1412,7 +1531,7 @@ sun.castShadow = true;
 sun.shadow.mapSize.setScalar(MOBILE ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 100 });
 sun.shadow.camera.updateProjectionMatrix();
-sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.02;
+sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.035;
 scene.add(sun, sun.target);
 const hemi = new THREE.HemisphereLight(0xdfe8f2, 0xb8ab98, 0.5);
 scene.add(hemi);
@@ -1465,7 +1584,7 @@ const PORTALS = [];
 function portal(px, py, pz, tx, ty, tz, area) {
   const L = new THREE.SpotLight(0xffffff, 0, 11, 74 * deg, 1, 2);
   L.position.set((px - OX) * S, pz * S, (py - OY) * S); L.target.position.set((tx - OX) * S, tz * S, (ty - OY) * S);
-  L.castShadow = true; L.shadow.mapSize.set(512, 512); L.shadow.bias = -0.0005; L.shadow.normalBias = 0.03;
+  L.castShadow = true; L.shadow.mapSize.setScalar(MOBILE ? 512 : 1024); L.shadow.bias = -0.0005; L.shadow.normalBias = 0.05;
   L.shadow.camera.near = 0.25; L.shadow.camera.far = 11;
   scene.add(L, L.target); PORTALS.push({ L, area });
 }
@@ -1622,7 +1741,7 @@ const postPass = fsPass(`
     c = toSRGB(c);
     c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5) / 255.;
     gl_FragColor = vec4(c, 1.);
-  }`, { tColor: { value: null }, tBloom: { value: null }, wb: { value: POST.wb }, exposure: { value: 1 }, bloomK: { value: 0.06 }, vig: { value: 0.22 }, res: { value: new THREE.Vector2() } });
+  }`, { tColor: { value: null }, tBloom: { value: null }, wb: { value: POST.wb }, exposure: { value: 1 }, bloomK: { value: 0.06 }, vig: { value: 0.1 }, res: { value: new THREE.Vector2() } });
 const brightPass = fsPass(`
   uniform sampler2D tColor; uniform float thr; uniform vec2 px; varying vec2 vUv;
   void main(){
@@ -1715,7 +1834,7 @@ const allMats = new Set();
 scene.traverse(o => { if (o.isMesh) for (const m of [o.material].flat()) if (m.isMeshStandardMaterial) allMats.add(m); });
 for (const m of allMats) m.userData.env = m.envMapIntensity ?? 1;
 if (FIX.light) for (const m of allMats) patchAO(m);
-const state = { season: params.get('season') === 'summer' ? 'summer' : 'winter', minutes: +params.get('t') || 15 * 60 + 40, shot: Math.min(+params.get('shot') || 0, 3) };
+const state = { season: params.get('season') === 'summer' ? 'summer' : 'winter', minutes: +params.get('t') || 11 * 60, shot: Math.min(+params.get('shot') || 0, 3) };
 let envRT = null, envDirty = true, lastEnv = 0, lightNow = null;
 const NORTH = 0;   // rotate here (radians) if the plan's north is not the top of the sheet
 
@@ -1734,10 +1853,10 @@ function applyTime() {
   sun.position.copy(dir).multiplyScalar(50); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   hemi.color.copy(L.zen).lerp(_c1.set(0xffffff), 0.55); hemi.groundColor.copy(L.gnd).lerp(_c1.set(0xd8cbb7), 0.4); hemi.intensity = L.hemi * (FIX.light ? 0.15 : 1);
   const skyK = Math.max(0, Math.min(1, L.hemi / 0.55));
-  for (const { L: P, area } of PORTALS) { P.intensity = area * 1.9 * skyK; P.visible = P.intensity > 1e-3; P.color.copy(L.zen).lerp(L.hor, 0.6).lerp(_c1.set(0xfff8ef), 0.8); }
+  for (const { L: P, area } of PORTALS) { P.intensity = area * 2.3 * skyK; P.visible = P.intensity > 1e-3; P.color.copy(L.zen).lerp(L.hor, 0.6).lerp(_c1.set(0xfff8ef), 0.8); }
   if (M.sheer) M.sheer.emissive.copy(L.hor).lerp(_c1.set(0xffffff), .5), M.sheer.emissiveIntensity = 0.16 * skyK;
   scene.fog.color.copy(L.hor);
-  renderer.toneMappingExposure = L.exp * (FIX.light ? 1.12 : 1);
+  renderer.toneMappingExposure = L.exp * (FIX.light ? 1.3 : 1);
   if (FIX.light) whiteBalance(e, L);
   for (const m of allMats) m.envMapIntensity = m.userData.env * (FIX.light ? 1 : L.env);
   setLamps(L.lamps);
