@@ -1835,19 +1835,128 @@ item(797, 344, 90, toilet);
 rectItem([668, 718, 448, 506], 'E', vanity);
 mirror(668, 670, 456, 498, 108, 182);
 
-// main bathroom
+// main bathroom: the tub and the toilet stay on the east wall. The west wall becomes one built-in run, as in
+// the user's references. From the window end:
+//  - a laundry tower: washer and dryer stacked with a pull-out shelf between them, pocket doors that slide back
+//    into the sides, and two lit shelves above;
+//  - a tall fluted cabinet: two drawers (the lower one a pull-out hamper), an open lit niche, a door above;
+//  - a floating oak vanity with a vessel basin and a wall spout, against a dark tiled wall with a marble
+//    splashback, a round mirror and a pendant.
+// The tub gets a shower and a glass screen.
 rectItem([1123, 1193, 400, 564], 'W', tub);
 item(1179, 342, 180, toilet);
-rectItem([969, 1027, 344, 403], 'E', washer);
-rectItem([963, 1023, 470, 560], 'E', vanity);
-mirror(963, 965, 478, 552, 108, 186);
+{
+  M.ledWarm = std(0xfff3df, 0.5, 0, { emissive: 0xffdcaa, emissiveIntensity: 1.5 });
+  M.nicheBack = std(0xf1e6d6, 0.8, 0, { emissive: 0xffe3bd, emissiveIntensity: 0.22 });
+  // the small parts reuse materials the flat already has, so they merge into existing draw calls
+  const A = { appliance: M.porcelain, glass: M.screen, ring: M.steel, vent: M.white, vessel: M.stoneTop, towel: M.pillow, towelSand: M.cushion,
+              towelDark: M.duvetDark, amber: M.walnutFine, hamper: M.duvet, hamperIn: M.groove, leather: M.cushion2 };
+  M.oakBlock = new THREE.MeshStandardMaterial({ roughness: 0.5, map: texFrom(canvas2(512, (g, s) => {   // butcher block: staves of honey oak
+    const tones = ['#b9875a', '#c4935f', '#a97a4e', '#c99d6d', '#b38152', '#bf8f60', '#ac7c50', '#c69968'];
+    for (let i = 0; i < 8; i++) {
+      const x0 = i * s / 8; g.fillStyle = tones[i]; g.fillRect(x0, 0, s / 8, s);
+      g.strokeStyle = 'rgba(80,48,22,.22)'; g.lineWidth = 1;
+      for (let k = 0; k < 6; k++) { const x = x0 + 4 + rnd() * (s / 8 - 8); g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + rnd() * 6 - 3, s * .3, x + rnd() * 6 - 3, s * .7, x, s); g.stroke(); }
+      g.fillStyle = 'rgba(70,42,20,.25)'; g.fillRect(x0, 0, 1.5, s);
+    }
+  })) });
+  M.featureTile = new THREE.MeshStandardMaterial({ roughness: 0.55, map: texFrom((() => {   // 60 x 120 anthracite tiles on the 107 x 270 wall
+    const c = document.createElement('canvas'); c.width = 214; c.height = 540; const g = c.getContext('2d');
+    g.fillStyle = '#45494b'; g.fillRect(0, 0, 214, 540);
+    for (let i = 0; i < 2200; i++) { const v = 50 + rnd() * 40; g.fillStyle = `rgba(${v},${v + 3},${v + 5},.18)`; g.fillRect(rnd() * 214, rnd() * 540, 3 + rnd() * 8, 3 + rnd() * 8); }
+    g.fillStyle = 'rgba(28,30,31,.85)';
+    for (const x of [47, 167]) g.fillRect(x - 1, 0, 2, 540);
+    for (const y of [300, 60]) g.fillRect(0, y - 1, 214, 2);
+    return c;
+  })()) });
+  const strip = texFrom(marbleCanvas(91)); strip.repeat.set(1, 0.28); M.marbleStrip = new THREE.MeshStandardMaterial({ map: strip, roughness: 0.22 });
+  const flute = fluteMat(0xe9e4dc, 52.4), FR = [flute, M.cabinet, M.cabinet, M.cabinet, M.cabinet, M.cabinet];
+  const rod = (axis, cx, cy, cz, r, len, mat, o = {}) => {   // a cylinder lying along plan x or y
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r * S, r * S, len * S, o.seg || 16), mat);
+    if (axis === 'x') m.rotation.z = Math.PI / 2; else m.rotation.x = Math.PI / 2;
+    m.position.set((cx - OX) * S, cz * S, (cy - OY) * S); m.castShadow = o.cast !== false; m.receiveShadow = true;
+    if (o.hang) m.userData.hang = true; furn.add(m); return m;
+  };
+  const box = (x0, x1, y0, y1, z0, z1, mat, o) => wbox(furn, x0, x1, y0, y1, z0, z1, mat, o);
+
+  // laundry tower, 72 wide x 65 deep, to the ceiling
+  box(963, 1028, 330, 332, 0, 269.5, M.cabinet); box(963, 1028, 400, 402, 0, 269.5, M.cabinet);
+  box(963, 965, 332, 400, 0, 269.5, M.cabinet); box(963, 1028, 332, 400, 266, 269.5, M.cabinet);
+  box(967, 1024, 332, 400, 0, 8, M.plinth); box(963, 1028, 332, 400, 8, 10, M.cabinet);
+  for (const [a, b] of [[332.4, 334.2], [397.8, 399.6]]) box(966, 1026, a, b, 10, 265.5, M.cabinet);   // the doors, slid back
+  box(1026, 1027, 332.6, 334, 118, 142, M.black); box(1026, 1027, 398, 399.4, 118, 142, M.black);   // their pulls
+  const appliance = (z0, dryer) => {   // 60 x 57 x 85, the door on the front at x 1023
+    box(966, 1023, 336, 396, z0, z0 + 85, A.appliance);
+    box(1023, 1023.5, 337, 395, z0 + 73, z0 + 84, M.white);
+    box(1023.5, 1024.1, dryer ? 336 + 40 : 378, dryer ? 394 : 394, z0 + 76, z0 + 82, A.appliance);   // detergent drawer / water tank
+    box(1023.5, 1024, 339, 351, z0 + 77, z0 + 81.5, M.screen, { cast: false });                     // display
+    rod('x', 1024.4, 359, z0 + 79, 2.2, 1.8, M.chrome, { cast: false });
+    rod('x', 1024.5, 366, z0 + 38, 20.5, 3, A.ring, { seg: 40 });
+    rod('x', 1026.2, 366, z0 + 38, 15.5, .6, A.glass, { seg: 40, cast: false });
+    if (dryer) rod('x', 1023.3, 384, z0 + 13, 6.5, .6, A.vent, { seg: 28, cast: false });   // condenser vent
+  };
+  appliance(10, false);
+  box(966, 1025, 334.5, 397.5, 95, 97, M.cabinet); box(1025, 1025.6, 360, 372, 95.4, 96.6, M.black, { cast: false });   // pull-out shelf
+  appliance(97, true);
+  for (const z of [202, 236]) box(965, 1026, 334.2, 397.8, z, z + 2.5, M.cabinet);
+  for (const z of [202, 236, 266]) box(1018, 1022, 336, 396, z - .5, z, M.ledWarm, { cast: false });
+  box(970, 1012, 337, 365, 204.5, 222, M.rattan); box(974, 1008, 370, 394, 204.5, 211, A.towel); box(974, 1008, 370, 394, 211, 217.5, A.towelSand); box(974, 1008, 370, 394, 217.5, 224, A.towel);
+  box(970, 1012, 368, 396, 238.5, 256, M.rattan);
+  for (const y of [343, 356]) { wcyl(furn, 995, y, 5.2, 5.2, 238.5, 251, M.porcelain); wcyl(furn, 995, y, 5.4, 5.4, 251, 253, M.oakFine); }
+
+  // tall cabinet, 55 x 60: drawers, a lit niche, a door
+  box(963, 1023, 402, 404, 0, 269.5, M.cabinet); box(963, 1023, 455, 457, 0, 269.5, M.cabinet);
+  box(963, 1019, 404, 455, 0, 8, M.plinth);
+  box(963, 965, 404, 455, 88, 150, M.nicheBack, { cast: false });
+  for (const [z0, z1] of [[8.3, 47.7], [48.3, 87.7]]) { box(1021, 1023, 404.3, 454.7, z0, z1, FR); box(1023, 1024.4, 417, 442, z1 - 4, z1 - 2.6, M.black); }
+  box(965, 1021, 404, 455, 87.7, 90, M.cabinet); box(965, 1021, 404, 455, 118, 120, M.cabinet); box(963, 1023, 404, 455, 150, 152, M.cabinet);
+  for (const z of [118, 150]) box(1012, 1016, 405, 454, z - .5, z, M.ledWarm, { cast: false });
+  box(1021, 1023, 404.3, 454.7, 152.3, 269, FR);
+  for (const [y, h] of [[440, 17], [431, 14]]) { wcyl(furn, 1000, y, 3.2, 3.2, 90, 90 + h, A.amber); wcyl(furn, 1000, y, .6, .6, 90 + h, 94 + h, M.black, { cast: false }); }
+  wcyl(furn, 999, 414, 4.6, 3.8, 90, 98, M.pot); wcyl(furn, 999, 414, 2.6, 5, 98, 104, M.leaves2);
+  box(976, 1011, 426, 451, 120, 125.5, A.towelSand); box(977, 1010, 427, 450, 125.5, 131, A.towel); box(976, 1011, 426, 451, 131, 136.5, A.towelSand);
+  wcyl(furn, 997, 412, 5, 5, 120, 135, M.glass, { cast: false }); wcyl(furn, 997, 412, 4.4, 4.4, 120, 127, M.duvetBlue);
+
+  // floating oak vanity, 107 x 52, against a dark tiled wall with a marble splashback
+  box(963, 964, 457, 564, 0, 269.5, M.featureTile, { hang: true });
+  box(963, 964.4, 457, 564, 87, 117, M.marbleStrip, { hang: true });
+  box(963, 1015, 457, 564, 82, 87, M.oakBlock);
+  item(990, 510, 0, g => { rbox(g, -23, 23, -17, 17, 87, 100, 2.5, A.vessel); lbox(g, -20.6, 20.6, -14.6, 14.6, 99.7, 100.15, M.black, { cast: false }); }, false);
+  box(964.4, 985, 509, 511.4, 106, 108.6, M.black); rod('x', 965.8, 525, 107.3, 2.4, 3, M.black);
+  for (const y of [470, 551]) wcyl(furn, 1006, y, .9, .9, 52, 82, M.black, { seg: 10 });
+  rod('y', 1006, 510.5, 52, .9, 81, M.black, { seg: 10 });
+  box(1007, 1008.4, 486, 534, 20, 53, A.towelDark); box(1003.6, 1005, 486, 534, 30, 53, A.towelDark); box(1003.6, 1008.4, 486, 534, 52.6, 53.8, A.towelDark);
+  for (const [y, h, m] of [[468, 18, A.amber], [476, 15, A.towel]]) { wcyl(furn, 984, y, 3.3, 3.3, 87, 87 + h, m); wcyl(furn, 984, y, .6, .6, 87 + h, 91 + h, M.black, { cast: false }); }
+  wcyl(furn, 990, 549, 6, 5, 87, 96, M.pot); wcyl(furn, 990, 549, 3, 6.5, 96, 104, M.leaves2);
+  rod('x', 964.9, 507, 152, 32.5, 1.4, M.black, { seg: 48, hang: true }); rod('x', 965.8, 507, 152, 31, .6, M.mirror, { seg: 48, hang: true, cast: false });
+  wcyl(furn, 982, 551, .25, .25, 172, H, M.black, { seg: 6, cast: false, hang: true }); wcyl(furn, 982, 551, 4, 4, H - 1.2, H, M.black, { cast: false, hang: true });
+  wcyl(furn, 982, 551, 1.8, 1.8, 168, 172, M.black, { hang: true }); wcyl(furn, 982, 551, 1.5, 1.5, 124, 168, M.ledWarm, { hang: true, cast: false });
+  wcyl(furn, 982, 551, 1.8, 1.8, 121, 124, M.black, { hang: true });
+
+  // laundry basket under the window, next to the tower
+  wcyl(furn, 1047, 290, 19, 17.5, 0, 50, A.hamper, { seg: 32 }); wcyl(furn, 1047, 290, 17.8, 17.8, 49.6, 50.3, A.hamperIn, { seg: 32, cast: false });
+  box(1027.4, 1028.6, 285, 295, 40, 46, A.leather); box(1065.4, 1066.6, 285, 295, 40, 46, A.leather);
+
+  // shower over the tub: a thermostatic column on the wall, a fixed glass screen on the rim
+  box(1189, 1193, 538, 558, 96, 104, M.chrome); wcyl(furn, 1190, 548, 1, 1, 104, 203, M.chrome, { seg: 10 });
+  box(1166, 1191, 547, 549, 201, 203, M.chrome); wcyl(furn, 1168, 548, 12, 12, 199, 201, M.chrome, { seg: 32 });
+  wcyl(furn, 1188, 557, 1.5, 1.9, 118, 140, M.chrome, { seg: 10 });
+  box(1124.5, 1125.5, 484, 562, 56, 200, M.glass, { cast: false }); box(1123.5, 1126.5, 562, 564, 56, 200, M.chrome);
+
+  obstacles.push([963, 1028, 330, 402], [963, 1023, 402, 457], [963, 1015, 457, 564], [1028, 1066, 271, 309]);
+  furnRect('מגדל כביסה', [963, 1028, 330, 402], 270, { w: 72, d: 65, txt: '72 × 65 × 270 · מכונה ומייבש 60 × 60' });
+  furnRect('ארון גבוה', [963, 1023, 402, 457], 270, { w: 55, d: 60 });
+  furnRect('משטח עץ וכיור', [963, 1015, 457, 564], 87, { w: 107, d: 52, txt: '107 × 52 · גובה 87 · כיור 46 × 34' });
+  furnRect('סל כביסה', [1028, 1066, 271, 309], 50, { round: true });
+}
 
 // laundry niche
 wcyl(furn, 1074, 110, 27, 27, 25, 185, M.porcelain);
 for (const sx of [-1, 1]) wcyl(furn, 1074 + sx * 9, 110, 1.5, 1.5, 0, 25, M.chrome, { seg: 8 });
 rectItem([1080, 1172, 36, 72], 'N', acUnit);
-for (const y of [184, 194, 204, 214]) wbox(furn, 1046, 1170, y - .6, y + .6, 149, 150.2, M.chrome, { hang: true, cast: false });
-for (const x of [1046, 1170]) wbox(furn, x - 1, x + 1, 180, 218, 146, 152, M.alu, { hang: true });
+// drying rack on the wall under the bathroom window: its top stays below the 110 cm sill
+for (const y of [184, 194, 204, 214]) wbox(furn, 1046, 1170, y - .6, y + .6, 100, 101.2, M.chrome, { hang: true, cast: false });
+for (const x of [1046, 1170]) wbox(furn, x - 1, x + 1, 180, 218, 97, 103, M.alu, { hang: true });
 obstacles.push([1047, 1101, 83, 137], [1080, 1172, 36, 72]);
 
 // bedroom 2: two girls
