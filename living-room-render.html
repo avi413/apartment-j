@@ -1668,13 +1668,22 @@ if (FIX.soft) romanShadeAt(1585, 404, 90, 100, 207);
 
 // bedroom 3 (parents): the en-suite is 1.50 deep instead of 1.79, so the room door moves next to it (a flush pocket
 // door, nothing swings into the room) and the en-suite door moves to the wall the wardrobe stood on. A 40 cm deep
-// wardrobe for shelves and drawers (all hanging is in the hall closet) stands on the kitchen wall, centred on the bed;
-// the 180 x 200 bed (+5 cm headboard) is centred in the room with 90 cm on each side
+// wardrobe for shelves and drawers (all hanging is in the hall closet) stands at the door end of the kitchen wall, with
+// the TV on the same wall opposite the bed; the 180 x 200 bed (+5 cm headboard) is centred with 90 cm on each side
 rug(90, 330, 830, 1010, M.rug2);
 rectItem([120, 300, 863.5, 1068.5], 'N', (g, w, d) => bed(g, w, d, M.duvet3, 108, { frameless: true, label: '180×200' }));
 rectItem([72, 114, 1031, 1066], 'N', nightstand);
 rectItem([306, 348, 1031, 1066], 'N', nightstand);
-rectItem([120, 300, 766, 806], 'S', (g, w, d) => wardrobe(g, w, d, 240, false));
+rectItem([304, 484, 766, 806], 'S', (g, w, d) => wardrobe(g, w, d, 240, false));
+// 55" TV on the wall over a slim floating console (30 cm deep: 67 cm stay free at the foot of the bed)
+rectItem([135, 285, 766, 796], 'S', (g, w, d) => {
+  rbox(g, -w / 2, w / 2, -d / 2, d / 2, 34, 52, 1, M.cabinet, { seg: 2 });
+  rbox(g, -w / 2 - .5, w / 2 + .5, -d / 2, d / 2 + .5, 52, 54.5, .8, M.oakFine, { seg: 2 });
+  for (const x of [-w / 6, w / 6]) lbox(g, x - .3, x + .3, d / 2, d / 2 + .3, 35, 51, M.groove, { cast: false });
+  rbox(g, -61, 61, -d / 2, -d / 2 + 3.5, 94, 162.5, .6, M.screen);
+  lcyl(g, w / 2 - 20, 2, 5, 4, 54.5, 66, M.ceramic, 20);
+  rbox(g, -w / 2 + 12, -w / 2 + 36, -6, 8, 54.5, 57, .4, M.books[2]); rbox(g, -w / 2 + 14, -w / 2 + 34, -5, 7, 57, 59.4, .4, M.books[7]);
+});
 if (FIX.soft) { flutedBox(30, 390, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
 // shower room
 showerTray(513, 624, 986, 1071, [[568, 624, 985, 987], [513, 515, 987, 1071]], [590, 1045, 622, 1045]);
