@@ -264,16 +264,16 @@ const WALLS = [
   W(1203, 1298, 484, 494, [O(1209, 1289, 'door')]),
   W(30, 484, 756, 766),            // kitchen / bedroom 3: 10 cm partition, moved 10 cm into the kitchen (was 16 cm at 766-782)
   W(484, 509, 675, 782),
-  W(499, 509, 782, 882, [O(792, 872, 'door')]),
-  W(390, 630, 882, 892, [O(424, 488, 'door')]),
-  W(390, 400, 892, 1071),
+  W(499, 509, 782, 911, [O(830, 910, 'flush')]),   // bedroom 3: flush pocket door, right next to the en-suite wall
+  W(390, 630, 911, 921),                             // en-suite 1.50 deep (was 1.79)
+  W(390, 400, 921, 1071, [O(925, 995, 'door')]),     // en-suite door from the bedroom
   W(482, 504, 1049, 1071),         // en-suite: boxed-in soil stack between the toilet and the shower
 ];
 // closed / open = direction of the leaf from its hinge, in plan degrees (0 = east, 90 = south)
 const DOORS = [
   { name: 'דלת הכניסה', hinge: [636, 857], closed: -90, open: -180, w: 100, kind: 'entry', start: 0 },
-  { name: 'חדר שינה 3', hinge: [504, 794], closed: 90, open: 180, w: 78 },
-  { name: 'מקלחת', hinge: [426, 887], closed: 0, open: 90, w: 62 },
+  { name: 'חדר שינה 3', hinge: [504, 910], closed: -90, open: -90, w: 80, kind: 'pocket' },   // slides north into the wall
+  { name: 'מקלחת', hinge: [395, 927], closed: 90, open: 0, w: 66 },
   { name: 'חדר ילדים 2 ורחצה', hinge: [936, 514], closed: 180, open: 270, w: 76 },
   { name: 'רחצה ילדים', hinge: [848, 506], closed: -90, open: -180, w: 61 },
   { name: 'חדר רחצה', hinge: [1109, 571], closed: 180, open: 270, w: 76 },
@@ -285,7 +285,7 @@ const ROOMS = [
   { name: 'סלון, פינת אוכל ומטבח', dims: '6.27 × 7.36', floor: 'stone', label: [292, 262], spawn: [430, 360, -143],
     rects: [[30, 502, 30, 330], [30, 658, 330, 519], [30, 658, 519, 688], [30, 484, 688, 756]] },
   { name: 'מבואה ומסדרון', dims: '', floor: 'stone', label: [905, 640], spawn: [585, 835, -90],
-    rects: [[658, 963, 519, 688], [963, 1298, 579, 688], [1203, 1298, 494, 579], [509, 630, 688, 882]] },
+    rects: [[658, 963, 519, 688], [963, 1298, 579, 688], [1203, 1298, 494, 579], [509, 630, 688, 911]] },
   { name: 'חדר ילדים 1', dims: '2.38 × 2.90', floor: 'wood', label: [612, 235], spawn: [545, 185, -20], rects: [[512, 750, 30, 320]] },
   { name: 'חדר ילדים 2', dims: '2.52 × 2.90', floor: 'wood', label: [866, 262], spawn: [900, 250, -90],
     rects: [[760, 1012, 30, 320], [853, 953, 320, 509]] },
@@ -297,8 +297,8 @@ const ROOMS = [
     rects: [[1203, 1493, 30, 361], [1203, 1298, 361, 484]] },
   { name: 'ממ״ד · חדר נער', dims: '3.21 × 2.84', floor: 'wood', label: [1480, 520], spawn: [1415, 620, -40], rects: [[1325, 1646, 404, 688]] },
   { name: 'חדר שינה 3', dims: '3.60 × 3.05', floor: 'wood', label: [322, 962], spawn: [300, 830, 180],
-    rects: [[30, 390, 766, 1071], [390, 484, 766, 782], [390, 499, 782, 882]] },
-  { name: 'מקלחת', dims: '2.25 × 1.79', floor: 'tile', label: [520, 935], spawn: [482, 948, 90], rects: [[400, 630, 892, 1071]] },
+    rects: [[30, 390, 766, 1071], [390, 484, 766, 782], [390, 499, 782, 911]] },
+  { name: 'מקלחת', dims: '2.25 × 1.50', floor: 'tile', label: [520, 955], spawn: [482, 948, 90], rects: [[400, 630, 921, 1071]] },
   { name: 'מרפסת', dims: '8.72 × 2.05', floor: 'deck', label: [460, -110], spawn: [470, -40, -90], rects: [[24, 896, -205, 0]], outdoor: true },
 ];
 const area = r => r.rects.reduce((s, [a, b, c, d]) => s + (b - a) * (d - c), 0) / 10000;
@@ -693,16 +693,16 @@ const doorMeshes = [];
 for (const d of DOORS) {
   d.h = d.h || 210;
   const th = d.kind === 'steel' ? 6 : 4;
-  const mat = d.kind === 'entry' ? M.leafEntry : d.kind === 'steel' ? M.steel : d.kind === 'flush' ? M.wall : M.leaf;
+  const mat = d.kind === 'entry' ? M.leafEntry : d.kind === 'steel' ? M.steel : d.kind === 'flush' || d.kind === 'pocket' ? M.wall : M.leaf;
   const g = new THREE.Group(); g.position.set((d.hinge[0] - OX) * S, 0, (d.hinge[1] - OY) * S);
   const leaf = new THREE.Mesh(new THREE.BoxGeometry(d.w * S, 1, th * S), mat);
   leaf.position.x = d.w / 2 * S; leaf.castShadow = leaf.receiveShadow = true; g.add(leaf);
   for (const side of [-1, 1]) {
     const h1 = new THREE.Mesh(new THREE.BoxGeometry(12 * S, 2 * S, 2 * S), M.chrome);
-    h1.position.set((d.w - 9) * S, 102 * S, side * (th / 2 + 2.5) * S); g.add(h1);
+    h1.position.set((d.kind === 'pocket' ? 4 : d.w - 9) * S, 102 * S, side * (th / 2 + 2.5) * S); g.add(h1);
   }
   leaf.userData.door = d; doorMeshes.push(leaf);
-  d.g = g; d.leaf = leaf; d.t = d.start ?? 1; d.target = d.t;
+  d.g = g; d.base = g.position.clone(); d.leaf = leaf; d.t = d.start ?? 1; d.target = d.t;
   const c = Math.round(Math.cos(d.closed * deg)), s = Math.round(Math.sin(d.closed * deg));
   const ex = d.hinge[0] + c * d.w, ey = d.hinge[1] + s * d.w;
   d.rect = [Math.min(d.hinge[0], ex) - 3, Math.max(d.hinge[0], ex) + 3, Math.min(d.hinge[1], ey) - 3, Math.max(d.hinge[1], ey) + 3];
@@ -710,7 +710,14 @@ for (const d of DOORS) {
   doorGroup.add(g);
 }
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-function poseDoor(d) { d.g.rotation.y = -(d.closed + (d.open - d.closed) * ease(d.t)) * deg; }
+function poseDoor(d) {
+  if (d.kind === 'pocket') {   // a few cm stay out of the wall as a pull
+    const k = (d.w - 4) * ease(d.t) * S;
+    d.g.rotation.y = -d.closed * deg; d.g.position.set(d.base.x + Math.cos(d.closed * deg) * k, 0, d.base.z + Math.sin(d.closed * deg) * k);
+    return;
+  }
+  d.g.rotation.y = -(d.closed + (d.open - d.closed) * ease(d.t)) * deg;
+}
 function doorHeights(cap) { for (const d of DOORS) { const h = Math.min(d.h, cap); d.leaf.scale.y = h * S; d.leaf.position.y = h / 2 * S; } }
 DOORS.forEach(poseDoor);
 
@@ -1468,16 +1475,6 @@ function deskSoft(g, w, d) {
   rbox(g, w / 2 - 36, w / 2 - 12, -d / 2 + 6, -d / 2 + 23, 75, 78, .4, M.books[2]); rbox(g, w / 2 - 34, w / 2 - 14, -d / 2 + 7, -d / 2 + 21, 78, 80.4, .4, M.books[0]);
   lcyl(g, w / 2 - 22, 8, 4, 3.4, 75, 85, M.ceramic, 18);
 }
-// wall-hung dresser, 35 cm deep: drawers for two without taking the walkway at the foot of the bed
-function slimDresser(g, w, d) {
-  rbox(g, -w / 2, w / 2, -d / 2, d / 2, 24, 76, 1, M.cabinet, { seg: 2 });
-  rbox(g, -w / 2 - .5, w / 2 + .5, -d / 2, d / 2 + .6, 76, 79, .8, M.oakFine, { seg: 2 });
-  lbox(g, -.3, .3, d / 2, d / 2 + .3, 25, 75, M.groove, { cast: false });
-  for (const z of [41.3, 58.6]) lbox(g, -w / 2 + 1, w / 2 - 1, d / 2, d / 2 + .3, z - .3, z + .3, M.groove, { cast: false });
-  for (const sx of [-1, 1]) for (const z of [33, 50, 67]) rbox(g, sx * w / 4 - 6, sx * w / 4 + 6, d / 2, d / 2 + 1.2, z - .6, z + .6, .4, M.brass);
-  lcyl(g, -w / 2 + 18, -2, 6, 4.5, 79, 101, M.ceramic, 24);
-  rbox(g, w / 2 - 36, w / 2 - 12, -9, 7, 79, 82, .4, M.books[2]); rbox(g, w / 2 - 34, w / 2 - 14, -8, 6, 82, 84.4, .4, M.books[7]);
-}
 function starBase(g, r, mat) {
   for (let i = 0; i < 5; i++) {
     const a = i * 72 * deg, arm = new THREE.Mesh(roundedBoxGeo(r, 2.6, 4, 1, 2), mat);
@@ -1529,7 +1526,7 @@ function ceilingDrum(x, y) {
 if (FIX.soft) {
   bed = bedSoft; nightstand = nightstandSoft; wardrobe = wardrobeSoft; desk = deskSoft; officeChair = taskChair;
   gamingDesk = gamingDeskSoft; gamingChair = gamingChairSoft;
-  for (const [x, y] of [[631, 175], [892, 175], [1348, 190], [1485, 545], [180, 935]]) ceilingDrum(x, y);
+  for (const [x, y] of [[631, 175], [892, 175], [1348, 190], [1485, 545], [210, 935]]) ceilingDrum(x, y);
 }
 
 /* ------------------------------------------------------------------ */
@@ -1669,22 +1666,21 @@ art(1643.5, 1646, 588, 652, 124, 200, 5);
 art(1530, 1610, 685.5, 688, 118, 176, 0);
 if (FIX.soft) romanShadeAt(1585, 404, 90, 100, 207);
 
-// bedroom 3 (parents): a 180 x 200 bed without a frame (+5 cm headboard) on the outside wall; a shallow 40 cm sliding
-// wardrobe on the en-suite wall leaves 80 cm between it and the bed (60 on the window side); a slim dresser at the foot
-// leaves a 62 cm way through. The en-suite keeps its size: the soil stack pins the toilet and the shower
-rug(60, 300, 830, 1010, M.rug2);
-rectItem([90, 270, 863.5, 1068.5], 'N', (g, w, d) => bed(g, w, d, M.duvet3, 108, { frameless: true, label: '180×200' }));
-rectItem([42, 84, 1031, 1066], 'N', nightstand);
-rectItem([276, 318, 1031, 1066], 'N', nightstand);
-rectItem([350, 390, 882, 1071], 'W', (g, w, d) => wardrobe(g, w, d, 240, true));
-rectItem([115, 245, 766, 801], 'S', slimDresser);
-art(140, 220, 766, 768.5, 118, 178, 4);
-if (FIX.soft) { flutedBox(30, 350, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
+// bedroom 3 (parents): the en-suite is 1.50 deep instead of 1.79, so the room door moves next to it (a flush pocket
+// door, nothing swings into the room) and the en-suite door moves to the wall the wardrobe stood on. A 40 cm deep
+// wardrobe for shelves and drawers (all hanging is in the hall closet) stands on the kitchen wall, centred on the bed;
+// the 180 x 200 bed (+5 cm headboard) is centred in the room with 90 cm on each side
+rug(90, 330, 830, 1010, M.rug2);
+rectItem([120, 300, 863.5, 1068.5], 'N', (g, w, d) => bed(g, w, d, M.duvet3, 108, { frameless: true, label: '180×200' }));
+rectItem([72, 114, 1031, 1066], 'N', nightstand);
+rectItem([306, 348, 1031, 1066], 'N', nightstand);
+rectItem([120, 300, 766, 806], 'S', (g, w, d) => wardrobe(g, w, d, 240, false));
+if (FIX.soft) { flutedBox(30, 390, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
 // shower room
-showerTray(513, 624, 986, 1071, [[513, 575, 985, 987], [513, 515, 987, 1071]], [590, 1045, 622, 1045]);
+showerTray(513, 624, 986, 1071, [[568, 624, 985, 987], [513, 515, 987, 1071]], [590, 1045, 622, 1045]);
 item(446, 1057, -90, toilet);
-rectItem([580, 630, 900, 980], 'W', vanity);
-mirror(627.5, 630, 906, 974, 108, 182);
+rectItem([580, 630, 925, 985], 'W', vanity);
+mirror(627.5, 630, 931, 979, 108, 182);
 
 // entrance & hallway
 // shoe cabinet opposite the front door and the hall console removed; a full-length mirror by the door instead,
@@ -1781,7 +1777,7 @@ downlight(190, 110); downlight(380, 110); downlight(300, 300, 0.8); downlight(17
 // hall and rooms
 downlight(570, 790); downlight(810, 600); downlight(1100, 630); downlight(1250, 560);
 bulb(631, 175, 240, 0.9, 4, 'rooms'); bulb(892, 175, 240, 0.9, 4, 'rooms'); bulb(756, 420, 240, 0.6, 3, 'rooms'); bulb(1078, 445, 240, 0.7, 3.5, 'rooms');
-bulb(1348, 190, 240, 0.9, 4.5, 'rooms'); bulb(1485, 545, 240, 0.8, 4, 'rooms'); bulb(180, 935, 240, 0.9, 4.5, 'rooms');
+bulb(1348, 190, 240, 0.9, 4.5, 'rooms'); bulb(1485, 545, 240, 0.8, 4, 'rooms'); bulb(210, 935, 240, 0.9, 4.5, 'rooms');
 bulb(470, -15, 240, 0.6, 5);                     // balcony wall light
 
 
@@ -2456,6 +2452,10 @@ function planView({ x0, x1, y0, y1, px = 1600, minutes = 720 }) {
   g.strokeStyle = 'rgba(30,40,38,.55)'; g.lineWidth = Math.max(1, 1.3 * u); g.setLineDash([5 * u, 4 * u]);
   for (const d of DOORS) {
     if (d.kind === 'entry') continue;
+    if (d.kind === 'pocket') {   // dashed line along the pocket inside the wall
+      const c = Math.cos(d.closed * deg), sn = Math.sin(d.closed * deg);
+      g.beginPath(); g.moveTo(X(d.hinge[0] + c * d.w), Y(d.hinge[1] + sn * d.w)); g.lineTo(X(d.hinge[0] + 2 * c * d.w), Y(d.hinge[1] + 2 * sn * d.w)); g.stroke(); continue;
+    }
     const a = Math.min(d.closed, d.open) * deg, b = Math.max(d.closed, d.open) * deg;
     g.beginPath(); g.arc(X(d.hinge[0]), Y(d.hinge[1]), d.w * u, a, b); g.stroke();
   }
