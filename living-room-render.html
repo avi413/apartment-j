@@ -676,12 +676,73 @@ function fill(w, o, capH, P) {
     if (t + 6 <= capH) R(a0, a1, t0 - 1.5, t1 + 1.5, t, t + 6, cm);
   }
 }
+/* Draw calls: a phone spends most of each frame issuing them, one per part (and one per face of a wall,
+   which has a material per face). Static parts that share a material are baked into a single mesh, so a
+   frame is a few hundred draws instead of a few thousand. Transparent, mirrored and unusual geometry stays
+   as it is. tag(mesh) splits buckets further (and returns null to leave a mesh alone). */
+const _bm = new THREE.Matrix4(), _bn = new THREE.Matrix3(), _bv = new THREE.Vector3();
+function mergeStatic(parent, tag = () => '') {
+  parent.updateWorldMatrix(true, true);
+  const inv = parent.matrixWorld.clone().invert(), buckets = new Map(), done = [];
+  parent.traverseVisible(m => {
+    if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || m.customDepthMaterial || m.customDistanceMaterial) return;
+    const g = m.geometry, a = g.attributes, mats = [m.material].flat();
+    if (Object.keys(a).sort().join() !== 'normal,position,uv' || Object.keys(g.morphAttributes).length) return;
+    if (['position', 'normal', 'uv'].some(k => a[k].isInterleavedBufferAttribute || !(a[k].array instanceof Float32Array))) return;
+    if (mats.some(x => !x || x.transparent) || m.matrixWorld.determinant() <= 0) return;
+    const t = tag(m); if (t === null) return;
+    const n = g.index ? g.index.count : a.position.count;
+    const ranges = Array.isArray(m.material) ? g.groups.map(r => [r.start, Math.min(r.count, n - r.start), mats[r.materialIndex]]) : [[0, n, m.material]];
+    if (ranges.some(r => !r[2] || r[2].transparent)) return;
+    const k0 = [m.castShadow, m.receiveShadow, m.layers.mask, m.renderOrder, m.frustumCulled, t].join('|');
+    for (const [start, count, mat] of ranges) {
+      const key = mat.uuid + '|' + k0;
+      let b = buckets.get(key); if (!b) buckets.set(key, b = { mat, proto: m, t, parts: [] });
+      b.parts.push([m, start, count]);
+    }
+    done.push(m);
+  });
+  for (const m of done) m.removeFromParent();
+  const out = [];
+  for (const { mat, proto, t, parts } of buckets.values()) {
+    let ni = 0; for (const p of parts) ni += p[2];
+    const pos = new Float32Array(ni * 3), nor = new Float32Array(ni * 3), uv = new Float32Array(ni * 2), idx = new Uint32Array(ni);
+    let v = 0, k = 0;
+    for (const [m, start, count] of parts) {
+      const g = m.geometry, P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv.array, I = g.index && g.index.array;
+      _bm.multiplyMatrices(inv, m.matrixWorld); _bn.getNormalMatrix(_bm);
+      const seen = new Map();
+      for (let i = start; i < start + count; i++) {
+        const s = I ? I[i] : i; let d = seen.get(s);
+        if (d === undefined) {
+          d = v++; seen.set(s, d);
+          _bv.fromArray(P, s * 3).applyMatrix4(_bm).toArray(pos, d * 3);
+          _bv.fromArray(N, s * 3).applyMatrix3(_bn).normalize().toArray(nor, d * 3);
+          uv[d * 2] = U[s * 2]; uv[d * 2 + 1] = U[s * 2 + 1];
+        }
+        idx[k++] = d;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos.slice(0, v * 3), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor.slice(0, v * 3), 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv.slice(0, v * 2), 2));
+    geo.setIndex(new THREE.BufferAttribute(v > 65535 ? idx : Uint16Array.from(idx), 1));
+    geo.computeBoundingBox(); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.castShadow = proto.castShadow; mesh.receiveShadow = proto.receiveShadow; mesh.layers.mask = proto.layers.mask;
+    mesh.renderOrder = proto.renderOrder; mesh.frustumCulled = proto.frustumCulled; mesh.userData.tag = t;
+    parent.add(mesh); out.push(mesh);
+  }
+  return out;
+}
 function buildWalls(capH) {
   for (const c of [...wallGroup.children]) { wallGroup.remove(c); c.geometry.dispose(); }
   for (const w of WALLS) {
     pieces(w, capH, (x0, x1, y0, y1, z0, z1) => wbox(wallGroup, x0, x1, y0, y1, z0, z1, WALL_MATS));
     for (const o of w.open) fill(w, o, capH, wallGroup);
   }
+  mergeStatic(wallGroup);
 }
 for (const w of WALLS) {
   pieces(w, H, (x0, x1, y0, y1, z0) => { if (z0 === 0) obstacles.push([x0, x1, y0, y1]); });
@@ -2492,7 +2553,7 @@ function planView({ x0, x1, y0, y1, px = 1600, minutes = 720 }) {
   const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
   hide(ceil); hide(sky);
   scene.traverse(o => { if (o.isMesh && OUTDOOR_MATS.includes(o.material)) hide(o); });
-  furn.traverse(o => { if (o.isMesh && box.setFromObject(o).min.y > 1.25) hide(o); });
+  furn.traverse(o => { if (o.isMesh && aboveCut(o)) hide(o); });
   buildWalls(125); doorHeights(125); markGlass();
   openAllDoors(true); snapDoors();
   const bg = scene.background; scene.background = new THREE.Color(0xf4f2ee);
@@ -2590,12 +2651,16 @@ for (const b of BEDS) {
   el.innerHTML = `<b>מיטה <bdi dir="ltr">${b.size}</bdi></b>`;
   const o = new THREE.CSS2DObject(el); o.position.set((b.x - OX) * S, 0.75, (b.y - OY) * S); scene.add(o);
 }
-// what the cut-away hides: anything hung on walls or ceiling, or starting above the cut
+// what the cut-away hides: anything hung on walls or ceiling, or starting above the cut.
+// The furniture is merged per material first (see mergeStatic), keeping those two kinds of part apart.
 const cutHide = [];
 {
   const box = new THREE.Box3(), hung = o => { for (let p = o; p; p = p.parent) if (p.userData.hang) return true; return false; };
-  furn.traverse(o => { if (o.isMesh && (hung(o) || box.setFromObject(o).min.y > 1.25)) cutHide.push(o); });
+  const high = o => box.setFromObject(o).min.y > 1.25;
+  mergeStatic(furn, o => OUTDOOR_MATS.includes(o.material) ? null : (hung(o) ? 'h' : '') + (high(o) ? 'u' : ''));
+  furn.traverse(o => { if (o.isMesh && (o.userData.tag !== undefined ? o.userData.tag !== '' : hung(o) || high(o))) cutHide.push(o); });
 }
+const aboveCut = o => o.userData.tag !== undefined ? o.userData.tag.includes('u') : new THREE.Box3().setFromObject(o).min.y > 1.25;
 const outdoorMeshes = [];
 scene.traverse(o => { if (o.isMesh && OUTDOOR_MATS.includes(o.material)) outdoorMeshes.push(o); });
 const themeBg = () => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#cfd6d8');
@@ -2847,6 +2912,13 @@ setShotNow(state.shot);
 applyTime();
 resize();
 setMode(mode);
+// Compile the walk-through shaders now, behind the loading veil. Left to the first walk frame, a phone
+// froze for seconds just as the tour started.
+if (!CAPTURE && mode === 'orbit') {
+  setMode('walk'); bakeEnv(true); renderFrame();
+  if (POST.main) { renderer.setRenderTarget(POST.main); renderer.compile(scene, camera); renderer.setRenderTarget(null); }
+  setMode('orbit');
+}
 bakeEnv(true);
 renderFrame();
 const fontsReady = document.fonts ? document.fonts.load('600 30px Rubik').then(() => document.fonts.load('500 18px Assistant')).catch(() => {}) : Promise.resolve();
