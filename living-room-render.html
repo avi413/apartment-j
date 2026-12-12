@@ -197,10 +197,9 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
     <section>
       <h2>פינת האוכל</h2>
       <div class="chips" role="group" aria-label="פינת האוכל">
-        <button class="chip" id="tDaily" type="button" aria-pressed="true">יום-יום · 7</button>
-        <button class="chip" id="tGuests" type="button" aria-pressed="false">אורחים · 9</button>
+        <button class="chip" id="tGuests" type="button" aria-pressed="false">פתיחת השולחן לאירוח · 11</button>
       </div>
-      <p class="hint">שולחן עץ 223 × 100 צמוד לאי, עד חצי המקרר, כך שהמעבר מהכניסה נשאר פתוח. ביום-יום שבעה סועדים, ובאירוח תשעה: ארבעה בכל צד ואחד בראש.</p>
+      <p class="hint">ביום-יום השולחן 180 × 90 לשבעה: ספסל לשלושה בצד המטבח, שלושה כיסאות ואחד בראש. בלחיצה הוא נפתח ל-300 ונוספים ארבעה כיסאות: אחד-עשר סועדים.</p>
     </section>
     <section>
       <h2>מידות וקנה מידה</h2>
@@ -1769,35 +1768,60 @@ if (FIX.soft) {   // fix 2: textiles at the openings, a sheer on a ceiling track
   curtainTrack('x', 96, 442, 44); curtain('x', 104, 186, 44, M.sheer); curtain('x', 392, 440, 44, M.sheer);
   romanShade(70, 195, 30); romanShade(511, 636, 30);
 }
-// dining: a wooden table runs on from the end of the island, as in the user's references (it replaces the round
-// table and the island stools). It is 223 x 100 and ends halfway along the fridge, so the way in from the hall stays
-// open. Every day seven sit at it, three a side and one at the end; for guests nine, four a side and one at the end.
-// Both settings are built; the panel switches between them (DINING.guests). A linear pendant hangs over the table.
-const DINING = { guests: params.has('guests'), day: new THREE.Group(), party: new THREE.Group() };
-scene.add(DINING.day, DINING.party);
+// dining: an oak table runs on from the end of the island, as in the user's references (it replaces the round table
+// and the island stools). Every day it is 180 x 90 and ends before the fridge: seven sit at it, three on a bench on
+// the kitchen side (it slides under the table, so the aisle by the fridge stays clear), three on slim chairs on the
+// living-room side and one at the end. For guests a button opens it on runners to 300 (two 60 cm leaves) and four
+// more chairs come out: eleven. DINING.t runs from 0 (closed) to 1 (open); the end of the table, its leg and the
+// head chair slide out, the leaves fill the gap.
+M.tableOak = std(0xbf966a, 0.5);
+function slimChair(g) {   // oak frame, cream boucle seat and back; 46 wide
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) lcyl(g, sx * 19, sy * 18, 1.6, 1.2, 0, 44, M.oakFine, 10);
+  rbox(g, -23, 23, -21, 22, 44, 50, 2.5, M.boucle);
+  for (const sx of [-1, 1]) lbox(g, sx * 19 - 1, sx * 19 + 1, -22, -19.5, 44, 84, M.oakFine);
+  rbox(g, -22, 22, -24, -19, 62, 84, 2, M.boucle, { tilt: -6 });
+}
+function bench(g, w) {    // oak, a cream boucle cushion
+  for (const sx of [-1, 1]) lbox(g, sx * (w / 2 - 6) - 2.5, sx * (w / 2 - 6) + 2.5, -15, 15, 0, 40, M.oakFine);
+  lbox(g, -w / 2 + 2, w / 2 - 2, -16, 16, 38, 42, M.oakFine);
+  rbox(g, -w / 2, w / 2, -19, 19, 42, 47, 2, M.boucle);
+}
+const DINING = { t: params.has('guests') ? 1 : 0, target: params.has('guests') ? 1 : 0, base: new THREE.Group(), extra: new THREE.Group(), end: new THREE.Group() };
+scene.add(DINING.base, DINING.extra, DINING.end);
 {
-  const T0 = 213, LEN = 223, Y0 = 480, Y1 = 580;
-  M.tableWood = std(0x8f6a4b, 0.5);   // medium walnut, a shade warmer than the oak floor
-  const set = (g, len, xs, head) => {
-    const T1 = T0 + len;
-    wbox(g, T0, T1, Y0, Y1, 71, 75, M.tableWood);
-    wbox(g, T0 + 2, T1 - 2, Y0 + 6, Y1 - 6, 66, 71, M.tableWood);                         // apron and runners
-    wbox(g, T1 - 22, T1 - 12, Y0 + 14, Y1 - 14, 0, 66, M.tableWood);                         // slab leg
-    wbox(g, T1 - 30, T1 - 4, Y0 + 14, Y1 - 14, 0, 2, M.tableWood);
-    const add = (x, y, f) => { const c = item(x, y, f, diningChair, false); g.add(c); };
-    for (const x of xs) { add(x, Y0 - 4, 90); add(x, Y1 + 4, -90); }
-    if (head) add(T1 + 4, (Y0 + Y1) / 2, 180);
+  const T0 = 213, FIXL = 120, END = 60, LEAF = 120, Y0 = 485, Y1 = 575, YC = (Y0 + Y1) / 2;
+  const top = (g, x0, x1) => { wbox(g, x0, x1, Y0, Y1, 71, 75, M.tableOak); wbox(g, x0, x1, Y0 + 6, Y1 - 6, 66, 71, M.tableOak); };
+  const chair = (g, x, y, f) => g.add(item(x, y, f, slimChair, false));
+  // fixed part, the bench and the three chairs that are always there
+  top(DINING.base, T0, T0 + FIXL);
+  DINING.base.add(item(303, Y1 + 10, -90, g => bench(g, 150), false));
+  for (const x of [243, 303, 363]) chair(DINING.base, x, Y0 - 6, 90);
+  // the sliding end: top, slab leg, head chair (positions here are for the closed table)
+  const e0 = T0 + FIXL;
+  top(DINING.end, e0, e0 + END);
+  wbox(DINING.end, e0 + END - 20, e0 + END - 10, Y0 + 12, Y1 - 12, 0, 66, M.tableOak); wbox(DINING.end, e0 + END - 28, e0 + END - 2, Y0 + 12, Y1 - 12, 0, 2, M.tableOak);
+  wbox(DINING.end, e0 - .3, e0 + .3, Y0 - .1, Y1 + .1, 71.2, 75.1, M.groove, { cast: false });   // the joint, seen once it opens
+  chair(DINING.end, e0 + END + 12, YC, 180);
+  // the four extra chairs, out only when the table is open
+  for (const x of [423, 483]) { chair(DINING.extra, x, Y0 - 6, 90); chair(DINING.extra, x, Y1 + 6, -90); }
+  for (const g of [DINING.base, DINING.extra, DINING.end]) mergeStatic(g);
+  // the leaves: one box stretched over the gap
+  DINING.leaf = new THREE.Mesh(new THREE.BoxGeometry(S, 4 * S, (Y1 - Y0) * S), M.tableOak);
+  DINING.leaf.position.set(0, 73 * S, (YC - OY) * S); DINING.leaf.castShadow = DINING.leaf.receiveShadow = true; scene.add(DINING.leaf);
+  DINING.pose = () => {
+    const off = LEAF * ease(DINING.t);
+    DINING.end.position.x = off * S;
+    DINING.leaf.visible = off > .5; DINING.leaf.scale.x = Math.max(off, .01); DINING.leaf.position.x = (e0 + off / 2 - OX) * S;
+    DINING.extra.visible = DINING.t > .85;
   };
-  set(DINING.day, LEN, [250, 324.5, 399], true);
-  set(DINING.party, LEN, [244, 300, 356, 412], true);
-  for (const g of [DINING.day, DINING.party]) { g.visible = true; mergeStatic(g); }
-  DINING.day.visible = !DINING.guests; DINING.party.visible = DINING.guests;
-  DINING.rect = () => [T0, T0 + LEN, Y0, Y1];
-  furnRect('שולחן אוכל', [T0, T0 + LEN, Y0, Y1], 75, { txt: '223 × 100 · 7 ביום-יום, 9 באירוח' });
-  // linear pendant over the daily table: a slim bar with a warm diffuser
+  DINING.rect = () => [T0, e0 + END + LEAF * ease(DINING.t), Y0, Y1];
+  furnRect('שולחן אוכל', [T0, e0 + END, Y0, Y1], 75, { txt: '180 × 90 · נפתח ל-300', show: () => DINING.t < .5 });
+  furnRect('שולחן אוכל פתוח', [T0, e0 + END + LEAF, Y0, Y1], 75, { txt: '300 × 90 · 11 סועדים', show: () => DINING.t >= .5 });
+  furnRect('ספסל', [228, 378, Y1 - 9, Y1 + 29], 47, { w: 150, d: 38 });
+  // linear pendant over the closed table
   M.ledBar = std(0xfff4e2, 0.5, 0, { emissive: 0xffe0b0, emissiveIntensity: 1.2 });
-  for (const x of [T0 + 50, T0 + LEN - 50]) wcyl(furn, x, 530, .25, .25, 172, H, M.black, { seg: 6, cast: false, hang: true });
-  wbox(furn, T0 + 35, T0 + LEN - 35, 527, 533, 168, 172, M.black, { hang: true }); wbox(furn, T0 + 36, T0 + LEN - 36, 527.6, 532.4, 167.4, 168, M.ledBar, { hang: true, cast: false });
+  for (const x of [T0 + 40, T0 + 140]) wcyl(furn, x, YC, .25, .25, 172, H, M.black, { seg: 6, cast: false, hang: true });
+  wbox(furn, T0 + 25, T0 + 155, YC - 3, YC + 3, 168, 172, M.black, { hang: true }); wbox(furn, T0 + 26, T0 + 154, YC - 2.4, YC + 2.4, 167.4, 168, M.ledBar, { hang: true, cast: false });
 }
 // where the round table stood: a sideboard on the kids' room wall, a coffee corner every day and a buffet for
 // guests, with open lit shelves above in a black frame
@@ -3490,12 +3514,12 @@ function setMeasure(key, v) {
 $('#tDims').onclick = () => setMeasure('dims', !MEAS.dims);
 $('#tTape').onclick = () => setMeasure('tape', !MEAS.tape);
 $('#tPeople').onclick = () => setMeasure('people', !people.visible);
-function setGuests(v) {
-  DINING.guests = v; DINING.day.visible = !v; DINING.party.visible = v;
-  pressed($('#tDaily'), !v); pressed($('#tGuests'), v); shadowsDirty();
+function setGuests(v, now) {
+  DINING.target = v ? 1 : 0; if (now) { DINING.t = DINING.target; DINING.pose(); }
+  const b = $('#tGuests'); pressed(b, v); b.textContent = v ? 'סגירת השולחן · 7' : 'פתיחת השולחן לאירוח · 11'; shadowsDirty();
 }
-$('#tDaily').onclick = () => setGuests(false); $('#tGuests').onclick = () => setGuests(true);
-setGuests(DINING.guests);
+$('#tGuests').onclick = () => setGuests(!DINING.target);
+setGuests(!!DINING.target, true);
 pressed($('#tDims'), MEAS.dims); pressed($('#tPeople'), people.visible);
 
 /* ------------------------------------------------------------------ */
@@ -3535,6 +3559,7 @@ function frame() {
   let doorsMoving = false;
   for (const d of DOORS) if (d.t !== d.target) { d.t = d.target > d.t ? Math.min(d.target, d.t + dt * 1.7) : Math.max(d.target, d.t - dt * 1.7); poseDoor(d); doorsMoving = true; }
   if (doorsMoving) shadowsDirty();
+  if (DINING.t !== DINING.target) { DINING.t = DINING.target > DINING.t ? Math.min(1, DINING.t + dt * .9) : Math.max(0, DINING.t - dt * .9); DINING.pose(); shadowsDirty(); }
   if (timeAnim) {
     timeAnim.k = Math.min(1, timeAnim.k + dt / 1.6);
     state.minutes = timeAnim.a + (timeAnim.b - timeAnim.a) * ease3(timeAnim.k); applyTime();
@@ -3641,7 +3666,7 @@ window.APP = {
     const g = c.getContext('2d'); g.drawImage(src, 0, 0); drawMeasure(g, c.width, c.height, c.height / 720);
     return c.toDataURL('image/png');
   },
-  guests(v = true) { setGuests(v); },
+  guests(v = true) { setGuests(v, true); },
   measure({ dims, tape, people: ppl } = {}) { if (dims != null) setMeasure('dims', dims); if (tape != null) setMeasure('tape', tape); if (ppl != null) setMeasure('people', ppl); },
   door(name, open = true) { for (const d of DOORS) if (d.name === name) { d.t = d.target = open ? 1 : 0; poseDoor(d); } shadowsDirty(); },
   tape(a, b) { MEAS.pts = []; MEAS.res = null; renderFrame(); tapeAdd(pickSurface(...a)); tapeAdd(pickSurface(...b)); return MEAS.res && Math.round(MEAS.res.d); },
