@@ -227,6 +227,7 @@ const H = 270, EYE = 150;
 const deg = Math.PI / 180;
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const coarse = matchMedia('(pointer: coarse)').matches;
+const MOBILE = coarse || Math.min(screen.width, screen.height) < 820;   // phones and tablets: smaller GPU budget
 if (CAPTURE) document.body.classList.add('capture');
 
 /* ------------------------------------------------------------------ */
@@ -308,14 +309,15 @@ const stage = $('#stage');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
 catch (e) { $('#nogl').hidden = false; $('#panel').hidden = true; $('#veil').hidden = true; throw e; }
-let PR = CAPTURE ? 1 : Math.min(devicePixelRatio, 1.25);
-const PR_MAX = CAPTURE ? 1 : Math.min(devicePixelRatio, 2);
+let PR = CAPTURE ? 1 : Math.min(devicePixelRatio, MOBILE ? 1 : 1.25);
+const PR_MAX = CAPTURE ? 1 : Math.min(devicePixelRatio, MOBILE ? 1.25 : 2);
 renderer.setPixelRatio(PR);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 renderer.domElement.tabIndex = 0;
+renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); $('#veil').hidden = false; $('#veil').style.opacity = 1; $('#veil').textContent = 'טוען מחדש…'; setTimeout(() => location.reload(), 1200); });
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -1407,7 +1409,7 @@ for (const d of DOORS) { d.t = d.target = d.name === 'דלת הכניסה' || d.
 /* ------------------------------------------------------------------ */
 const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.setScalar(MOBILE ? 2048 : 4096);
 Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 100 });
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.02;
@@ -1467,7 +1469,7 @@ function portal(px, py, pz, tx, ty, tz, area) {
   L.shadow.camera.near = 0.25; L.shadow.camera.far = 11;
   scene.add(L, L.target); PORTALS.push({ L, area });
 }
-const probeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
+const probeRT = new THREE.WebGLCubeRenderTarget(MOBILE ? 128 : 256, { type: THREE.HalfFloatType });
 const cubeCam = new THREE.CubeCamera(0.05, 400, probeRT);
 cubeCam.position.set((300 - OX) * S, 1.45, (400 - OY) * S);
 cubeCam.children.forEach(c => c.layers.enable(1));
@@ -1636,7 +1638,7 @@ const gaussPass = fsPass(`
 function postTargets(w, h) {
   if (POST.w === w && POST.h === h) return;
   for (const t of [POST.main, POST.b1, POST.b2]) if (t) t.dispose();
-  POST.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 });
+  POST.main = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: MOBILE ? 2 : 4 });
   const qw = Math.max(1, w >> 2), qh = Math.max(1, h >> 2);
   POST.b1 = new THREE.WebGLRenderTarget(qw, qh, { type: THREE.HalfFloatType });
   POST.b2 = new THREE.WebGLRenderTarget(qw, qh, { type: THREE.HalfFloatType });
@@ -2050,13 +2052,13 @@ function startWalking() {
   if (tour) stopTour();
   fly = null; walking = true; walkZ = cam.z;
   openAllDoors(true);
-  markShot(); applyTime();
+  markShot(); if (lightNow) setLamps(lightNow.L.lamps);
   $('#walkHint').textContent = 'הולכים בבית. לחיצה על זווית צילום מחזירה לתמונה.';
 }
 function stopWalking() {
   if (!walking) return;
   walking = false; keysDown.clear();
-  openAllDoors(false); applyTime();
+  openAllDoors(false); if (lightNow) setLamps(lightNow.L.lamps);
   $('#walkHint').textContent = WALK_HINT;
 }
 const WALK_HINT = $('#walkHint').textContent;
