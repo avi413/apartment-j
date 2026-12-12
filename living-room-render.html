@@ -1669,16 +1669,17 @@ art(1643.5, 1646, 588, 652, 124, 200, 5);
 art(1530, 1610, 685.5, 688, 118, 176, 0);
 if (FIX.soft) romanShadeAt(1585, 404, 90, 100, 207);
 
-// bedroom 3 (parents): a 180 x 200 bed without a frame (+5 cm headboard) on the outside wall, centred between
-// 60 cm walkways; a sliding wardrobe on the en-suite wall; a slim dresser at the foot leaves a 62 cm way through
+// bedroom 3 (parents): a 180 x 200 bed without a frame (+5 cm headboard) on the outside wall; a shallow 40 cm sliding
+// wardrobe on the en-suite wall leaves 80 cm between it and the bed (60 on the window side); a slim dresser at the foot
+// leaves a 62 cm way through. The en-suite keeps its size: the soil stack pins the toilet and the shower
 rug(60, 300, 830, 1010, M.rug2);
 rectItem([90, 270, 863.5, 1068.5], 'N', (g, w, d) => bed(g, w, d, M.duvet3, 108, { frameless: true, label: '180×200' }));
 rectItem([42, 84, 1031, 1066], 'N', nightstand);
 rectItem([276, 318, 1031, 1066], 'N', nightstand);
-rectItem([330, 390, 882, 1071], 'W', (g, w, d) => wardrobe(g, w, d, 240, true));
+rectItem([350, 390, 882, 1071], 'W', (g, w, d) => wardrobe(g, w, d, 240, true));
 rectItem([115, 245, 766, 801], 'S', slimDresser);
 art(140, 220, 766, 768.5, 118, 178, 4);
-if (FIX.soft) { flutedBox(30, 330, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
+if (FIX.soft) { flutedBox(30, 350, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
 // shower room
 showerTray(513, 624, 986, 1071, [[513, 575, 985, 987], [513, 515, 987, 1071]], [590, 1045, 622, 1045]);
 item(446, 1057, -90, toilet);
