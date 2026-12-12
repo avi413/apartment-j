@@ -536,7 +536,7 @@ const TEX = {
 TEX.stone2 = canvasTex(1024, (g, s) => {
   const n = 4, cs = s / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const v = 234 + (rnd() - .5) * 7; g.fillStyle = `rgb(${v | 0},${(v - 5) | 0},${(v - 13) | 0})`; g.fillRect(i * cs, j * cs, cs, cs);
+    const v = 236 + (rnd() - .5) * 7; g.fillStyle = `rgb(${v | 0},${(v - 6) | 0},${(v - 17) | 0})`; g.fillRect(i * cs, j * cs, cs, cs);
     for (let k = 0; k < 5; k++) { const x = i * cs + rnd() * cs, y = j * cs + rnd() * cs, r = 30 + rnd() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r);
       gr.addColorStop(0, `rgba(${rnd() < .5 ? '255,255,250' : '170,160,145'},${(rnd() * .08).toFixed(3)})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr;
       g.save(); g.beginPath(); g.rect(i * cs, j * cs, cs, cs); g.clip(); g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore(); }
@@ -1243,7 +1243,9 @@ function pouf(g) {
 /* Styling: warm-neutral designer palette (cream, greige, light oak,   */
 /* marble, boucle), fluted joinery, glass pendants, ceiling tracks     */
 /* ------------------------------------------------------------------ */
-M.wall.color.set(0xeeeae3); M.ceiling.color.set(0xf7f5f1);
+M.wall.color.set(0xf1ece3); M.ceiling.color.set(0xf8f6f2);
+ceil.traverse(o => { o.receiveShadow = false; });
+M.wall.envMapIntensity = 1.2; M.ceiling.envMapIntensity = 1.2;   // more bounce on the walls that face away from the windows   // window light grazes the ceiling: its shadow map only adds stripes there
 M.sofaFab.color.set(0xcbc2b4); M.sofaFab.sheenColor.set(0xf2ece3);
 M.pillowSand.color.set(0xe3d7c4); M.pillowRust.color.set(0xa65f43);
 M.pillowOlive.color.set(0xb98a6c); M.pillowOlive.sheenColor.set(0xe8cdb8);
@@ -1779,7 +1781,7 @@ function renderPost() {
 // camera white balance: neutralise the blue cast of skylight by day, keep the warmth of lamps and low sun
 function whiteBalance(e, L) {
   const t = Math.max(0, Math.min(1, (e - 3) / 25)), day = t * t * (3 - 2 * t), lamps = L.lamps;
-  const cool = new THREE.Vector3(1.08, 1.0, 0.88), warm = new THREE.Vector3(0.97, 1.0, 1.05), neutral = new THREE.Vector3(1, 1, 1);
+  const cool = new THREE.Vector3(1.03, 1.0, 0.95), warm = new THREE.Vector3(0.97, 1.0, 1.05), neutral = new THREE.Vector3(1, 1, 1);
   POST.wb.copy(neutral).lerp(cool, day * (1 - lamps)).lerp(warm, lamps * .5);
 }
 
@@ -1853,10 +1855,10 @@ function applyTime() {
   sun.position.copy(dir).multiplyScalar(50); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
   hemi.color.copy(L.zen).lerp(_c1.set(0xffffff), 0.55); hemi.groundColor.copy(L.gnd).lerp(_c1.set(0xd8cbb7), 0.4); hemi.intensity = L.hemi * (FIX.light ? 0.15 : 1);
   const skyK = Math.max(0, Math.min(1, L.hemi / 0.55));
-  for (const { L: P, area } of PORTALS) { P.intensity = area * 2.3 * skyK; P.visible = P.intensity > 1e-3; P.color.copy(L.zen).lerp(L.hor, 0.6).lerp(_c1.set(0xfff8ef), 0.8); }
+  for (const { L: P, area } of PORTALS) { P.intensity = area * 2.3 * skyK; P.visible = P.intensity > 1e-3; P.color.copy(L.zen).lerp(L.hor, 0.6).lerp(_c1.set(0xfff3e6), 0.9); }
   if (M.sheer) M.sheer.emissive.copy(L.hor).lerp(_c1.set(0xffffff), .5), M.sheer.emissiveIntensity = 0.16 * skyK;
   scene.fog.color.copy(L.hor);
-  renderer.toneMappingExposure = L.exp * (FIX.light ? 1.3 : 1);
+  renderer.toneMappingExposure = L.exp * (FIX.light ? 1.9 : 1);
   if (FIX.light) whiteBalance(e, L);
   for (const m of allMats) m.envMapIntensity = m.userData.env * (FIX.light ? 1 : L.env);
   setLamps(L.lamps);
