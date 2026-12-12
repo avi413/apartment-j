@@ -285,7 +285,7 @@ const ROOMS = [
     rects: [[30, 502, 30, 330], [30, 658, 330, 519], [30, 658, 519, 688], [30, 484, 688, 766]] },
   { name: 'מבואה ומסדרון', dims: '', floor: 'stone', label: [905, 640], spawn: [585, 835, -90],
     rects: [[658, 963, 519, 688], [963, 1298, 579, 688], [1203, 1298, 494, 579], [509, 630, 688, 882]] },
-  { name: 'חדר ילדים 1', dims: '2.38 × 2.90', floor: 'wood', label: [612, 235], spawn: [615, 290, -75], rects: [[512, 750, 30, 320]] },
+  { name: 'חדר ילדים 1', dims: '2.38 × 2.90', floor: 'wood', label: [612, 235], spawn: [545, 185, -20], rects: [[512, 750, 30, 320]] },
   { name: 'חדר ילדים 2', dims: '2.52 × 2.90', floor: 'wood', label: [866, 262], spawn: [900, 250, -90],
     rects: [[760, 1012, 30, 320], [853, 953, 320, 509]] },
   { name: 'רחצה ילדים', dims: '1.75 × 1.79', floor: 'tile', label: [756, 440], spawn: [790, 470, -90], rects: [[668, 843, 330, 509]] },
@@ -509,7 +509,7 @@ const TEX = {
     g.fillStyle = '#d2cbc1'; for (const p of [0, s / 2]) { g.fillRect(p, 0, 3, s); g.fillRect(0, p, s, 3); }
   }),
   wood: canvasTex(512, (g, s) => {
-    const rows = 6, h = s / rows, tones = ['#c49a6b', '#bb9061', '#caa274', '#b88d5e', '#c69c6c', '#bf9566'];
+    const rows = 6, h = s / rows, tones = ['#d9c09c', '#d3b994', '#ddc6a4', '#d0b48e', '#d8bf9b', '#d5bb97'];
     for (let r = 0; r < rows; r++) {
       const cut = (r * 197) % s;
       for (const [x0, x1] of [[cut - s, cut], [cut, cut + s]]) {
@@ -517,7 +517,7 @@ const TEX = {
       }
       g.strokeStyle = 'rgba(90,60,30,.16)'; g.lineWidth = 1;
       for (let k = 0; k < 7; k++) { const y = r * h + 6 + rnd() * (h - 12); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(s * .3, y + rnd() * 6 - 3, s * .6, y + rnd() * 6 - 3, s, y); g.stroke(); }
-      g.fillStyle = 'rgba(70,45,25,.35)'; g.fillRect(0, r * h, s, 2); g.fillRect(cut, r * h, 2, h);
+      g.fillStyle = 'rgba(90,65,40,.22)'; g.fillRect(0, r * h, s, 2); g.fillRect(cut, r * h, 2, h);
     }
   }),
   tile: canvasTex(512, (g, s) => {
@@ -1358,6 +1358,161 @@ function ceilingTrack(axis, a0, a1, at, leds) {
 }
 
 /* ------------------------------------------------------------------ */
+/* Bedrooms: same designer palette — linen bedding, upholstered beds,  */
+/* cream built-in wardrobes, light-oak desks, roman shades, drum lights */
+/* ------------------------------------------------------------------ */
+M.duvetBlue.color.set(0x9fb2c2); M.duvetGreen.color.set(0xa9b59d); M.duvetPink.color.set(0xe4c4bd);
+M.duvetLilac.color.set(0xcbc0d8); M.duvetDark.color.set(0x434a54); M.duvet3.color.set(0xcdb79a);
+M.rug2.color.set(0xd8cebe); M.rugPink.color.set(0xead8d2); M.rugDark.color.set(0x5f6266);
+M.ledViolet.emissiveIntensity = 0.8; M.ledCyan.emissiveIntensity = 0.8;
+M.duvetLinen = fabric(0xf3eee6, 0xffffff, 0.95); M.pillowWhite = fabric(0xfbf9f5, 0xffffff, 0.95);
+M.headFab = fabric(0xd8cdbd, 0xf4ede3, 0.95); M.charcoalFab = fabric(0x3b3e43, 0x8b9097, 0.9);
+const accFab = new Map();
+function accent(m) {         // a soft woven version of a plain colour, for throws and cushions
+  if (!accFab.has(m)) accFab.set(m, fabric(m.color.getHex(), m.color.clone().lerp(new THREE.Color(0xffffff), .5).getHex(), .95));
+  return accFab.get(m);
+}
+// mattress, linen duvet with a fold-back, a throw across the foot, pillows and one accent cushion
+// (local frame: head at y0, foot at y1, zt = mattress top)
+function bedding(g, w, y0, y1, zt, acc, main = M.duvetLinen) {
+  rbox(g, -w / 2, w / 2, y0, y1, zt - 18, zt, 4, M.mattress, { seg: 3 });
+  rbox(g, -w / 2 - 3, w / 2 + 3, y0 + 46, y1 + 2.5, zt - 14, zt + 5, 4, main, { crownTop: 2.5, seg: 4 });
+  rbox(g, -w / 2 - 3.4, w / 2 + 3.4, y0 + 44, y0 + 62, zt - 2, zt + 8, 3.5, main, { crownTop: 1, seg: 3 });
+  rbox(g, -w / 2 - 3.8, w / 2 + 3.8, y1 - 50, y1 - 10, zt - 12, zt + 7.5, 1.8, acc, { crownTop: .8, seg: 2 });
+  const np = w >= 120 ? 2 : 1, pw = (w - 14) / np;
+  for (let i = 0; i < np; i++) pillow(g, -w / 2 + 7 + (i + .5) * pw, y0 + 21, zt + 13, pw - 6, 44, 17, M.pillowWhite, -64, 0, (i - (np - 1) / 2) * 3);
+  pillow(g, np > 1 ? 8 : 4, y0 + 37, zt + 13, np > 1 ? 46 : 38, np > 1 ? 32 : 28, 13, acc, -24, 0, np > 1 ? 0 : -6);
+}
+// upholstered bed: channel-tufted headboard, base on a recessed plinth
+function bedSoft(g, w, d, duvet, hb = 108) {
+  g.userData.bed = `${Math.round(w)}×${Math.round(d)}`;   // mattress size, shown on the plan and in the view from above
+  const kid = hb < 100, hbH = kid ? 92 : 118, y0 = -d / 2, dark = duvet === M.duvetDark;
+  rbox(g, -w / 2 - 4, w / 2 + 4, y0, y0 + 8, 6, hbH, 2.5, M.headFab, { seg: 3 });
+  const nch = Math.max(4, Math.round((w + 4) / 20)), cw = (w + 4) / nch;
+  for (let i = 0; i < nch; i++) rbox(g, -w / 2 - 2 + i * cw + .3, -w / 2 - 2 + (i + 1) * cw - .3, y0 + 7, y0 + 11, 26, hbH - 5, 2, M.headFab, { crownFront: 1.2, seg: 3 });
+  lbox(g, -w / 2 + 6, w / 2 - 6, y0 + 14, d / 2 - 6, 0, 8, M.plinth);
+  rbox(g, -w / 2 - 2, w / 2 + 2, y0 + 9, d / 2, 8, 32, 2.5, M.headFab, { seg: 3 });
+  bedding(g, w, y0 + 11, d / 2 - 1, 52, dark ? M.throwFab : accent(duvet), dark ? accent(duvet) : M.duvetLinen);
+}
+// bunk bed in light oak with cream end panels, 110 cm mattresses; ladder at the foot on the room side (local -x)
+function bunkBed(g, w, d, accLow, accHigh) {
+  g.userData.bed = `${Math.round(w)}×${Math.round(d)}`;
+  const px = w / 2 + 3, py = d / 2 + 3, top = 186, O = { seg: 2 };
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) rbox(g, sx * px - 3, sx * px + 3, sy * py - 3, sy * py + 3, 0, top, .9, M.oakFine, O);
+  for (const zb of [18, 122]) {
+    for (const sx of [-1, 1]) rbox(g, sx * px - 2, sx * px + 2, -py + 3, py - 3, zb, zb + 16, .6, M.oakFine, O);
+    for (const sy of [-1, 1]) rbox(g, -px + 3, px - 3, sy * py - 2, sy * py + 2, zb, zb + 16, .6, M.oakFine, O);
+    lbox(g, -w / 2, w / 2, -d / 2, d / 2, zb + 4, zb + 6, M.oakFine);
+  }
+  rbox(g, -px + 3, px - 3, -py - 1.2, -py + 1.2, 34, 84, .6, M.cabinet, O);                 // lower head panel
+  for (const sy of [-1, 1]) rbox(g, -px + 3, px - 3, sy * py - 1.2, sy * py + 1.2, 138, 176, .6, M.cabinet, O);
+  rbox(g, px - 1.2, px + 1.2, -py + 3, py - 3, 138, 172, .6, M.cabinet, O);                 // wall-side guard
+  rbox(g, -px - 1.2, -px + 1.2, -py + 3, py - 49, 138, 172, .6, M.cabinet, O);             // room-side guard, open at the ladder
+  rbox(g, -px - 3, -px + 3, py - 52, py - 46, 122, 178, .9, M.oakFine, O);
+  for (const y of [py - 41, py - 9]) rbox(g, -px - 9, -px - 5, y - 2, y + 2, 0, 160, .6, M.oakFine, O);
+  for (const z of [32, 60, 88, 116]) rbox(g, -px - 8.6, -px - 5.4, py - 41, py - 9, z, z + 3, .6, M.oakFine, O);
+  bedding(g, w, -d / 2 + 1, d / 2 - 1, 42, accent(accLow));
+  bedding(g, w, -d / 2 + 1, d / 2 - 1, 146, accent(accHigh));
+}
+function nightstandSoft(g, w, d) {
+  rbox(g, -w / 2, w / 2, -d / 2, d / 2, 14, 50, 1.2, M.oakFine, { seg: 2 });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) lcyl(g, sx * (w / 2 - 4), sy * (d / 2 - 4), 1.1, 1.4, 0, 14, M.oakFine, 10);
+  lbox(g, -w / 2 + 2, w / 2 - 2, d / 2, d / 2 + .3, 33, 33.6, M.groove, { cast: false });
+  rbox(g, -4, 4, d / 2, d / 2 + 1.4, 40, 41.6, .4, M.brass);
+  const prof = [[0, 0], [6, 0], [8.6, 3], [9.4, 9], [8, 15], [3.6, 19.5], [1.6, 21], [0, 21]].map(([x, y]) => new THREE.Vector2(x * S, y * S));
+  const base = new THREE.Mesh(new THREE.LatheGeometry(prof, 36), M.ceramic); base.position.set(0, 50 * S, -3 * S); base.castShadow = base.receiveShadow = true; g.add(base);
+  lcyl(g, 0, -3, .6, .6, 71, 78, M.brass, 8); lcyl(g, 0, -3, 10.5, 13.5, 76, 95, M.shade, 32);
+}
+// built-in wardrobe to the ceiling: cream doors on a dark plinth, oak pulls; sliding doors where the room is tight
+function wardrobeSoft(g, w, d, h = H - 1.5, sliding = false) {
+  h = Math.max(h, H - 1.5);
+  lbox(g, -w / 2 + 2, w / 2 - 2, -d / 2, d / 2 - 7, 0, 8, M.plinth);
+  lbox(g, -w / 2, w / 2, -d / 2, d / 2 - 4.6, 8, h, M.cabinet);
+  const n = sliding ? Math.max(2, Math.round(w / 80)) : Math.max(1, Math.round(w / 48)), dw = w / n;
+  for (let i = 0; i < n; i++) {
+    const x0 = -w / 2 + i * dw, x1 = x0 + dw, back = sliding && i % 2, yf = back ? d / 2 - 2.4 : d / 2;
+    if (sliding) {
+      const ov = back ? 0 : 1.5;
+      rbox(g, x0 + .2 - ov, x1 - .2 + ov, yf - 2.2, yf, 9, h - .4, .5, M.cabinet, { seg: 2 });
+      const ex = back ? x0 + 3 : x1 - 3;
+      rbox(g, ex - 1.4, ex + 1.4, yf - .4, yf + 1.3, 30, h - 30, .5, M.oakFine, { seg: 2 });
+    } else {
+      rbox(g, x0 + .25, x1 - .25, yf - 2.2, yf, 9, h - .4, .5, M.cabinet, { seg: 2 });
+      const ex = i % 2 ? x0 + 5 : x1 - 5;
+      rbox(g, ex - 1.1, ex + 1.1, yf + 1.2, yf + 3.2, 80, 170, .5, M.oakFine, { seg: 2 });
+      for (const z of [86, 164]) lbox(g, ex - .6, ex + .6, yf, yf + 1.2, z - .6, z + .6, M.oakFine, { cast: false });
+    }
+  }
+}
+// light-oak desk on slim legs, a cream drawer, monitor, brass lamp and a few books
+function deskSoft(g, w, d) {
+  rbox(g, -w / 2, w / 2, -d / 2, d / 2, 72, 75, 1, M.oakFine, { seg: 2 });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) lcyl(g, sx * (w / 2 - 5), sy * (d / 2 - 5), 1.7, 1.3, 0, 72, M.oakFine, 12);
+  rbox(g, w / 2 - 46, w / 2 - 4, -d / 2 + 4, d / 2 - 1, 58, 72, .8, M.cream, { seg: 2 });
+  rbox(g, w / 2 - 29, w / 2 - 21, d / 2 - 1, d / 2 + .4, 64.4, 65.8, .4, M.brass);
+  rbox(g, -25, 25, -d / 2 + 8, -d / 2 + 10.5, 93, 124, .6, M.screen); lbox(g, -1.5, 1.5, -d / 2 + 10.5, -d / 2 + 13, 75, 94, M.cream);
+  rbox(g, -9, 9, -d / 2 + 7, -d / 2 + 19, 75, 76, .4, M.cream);
+  rbox(g, -20, 20, -2, 11, 75, 76.3, .4, M.cream);
+  const lx = -w / 2 + 13, ly = -d / 2 + 11;
+  lcyl(g, lx, ly, 6, 6.5, 75, 76.6, M.brass, 24); lcyl(g, lx, ly, .7, .7, 76.6, 114, M.brass, 8); lcyl(g, lx, ly, 6, 9.5, 106, 118, M.shade, 28);
+  rbox(g, w / 2 - 36, w / 2 - 12, -d / 2 + 6, -d / 2 + 23, 75, 78, .4, M.books[2]); rbox(g, w / 2 - 34, w / 2 - 14, -d / 2 + 7, -d / 2 + 21, 78, 80.4, .4, M.books[0]);
+  lcyl(g, w / 2 - 22, 8, 4, 3.4, 75, 85, M.ceramic, 18);
+}
+function starBase(g, r, mat) {
+  for (let i = 0; i < 5; i++) {
+    const a = i * 72 * deg, arm = new THREE.Mesh(roundedBoxGeo(r, 2.6, 4, 1, 2), mat);
+    arm.position.set(Math.cos(a) * r / 2 * S, 6 * S, Math.sin(a) * r / 2 * S); arm.rotation.y = -a; arm.castShadow = arm.receiveShadow = true; g.add(arm);
+    const w = new THREE.Mesh(new THREE.SphereGeometry(2.6 * S, 10, 8), M.black); w.position.set(Math.cos(a) * (r - 1) * S, 2.6 * S, Math.sin(a) * (r - 1) * S); g.add(w);
+  }
+  lcyl(g, 0, 0, 3, 3, 4, 9, mat, 16);
+}
+// task chair: cream five-star base, boucle seat and back
+function taskChair(g) {
+  starBase(g, 26, M.cream);
+  lcyl(g, 0, 0, 1.8, 1.8, 9, 42, M.chrome, 12);
+  rbox(g, -23, 23, -21, 23, 41, 50, 4.5, M.boucle, { crownTop: 1, seg: 3 });
+  lbox(g, -1.8, 1.8, -24, -20, 44, 62, M.cream);
+  rbox(g, -21, 21, -27, -19, 58, 96, 5, M.boucle, { crownFront: 1.4, tilt: -8, seg: 3 });
+}
+function gamingChairSoft(g) {
+  starBase(g, 31, M.black);
+  lcyl(g, 0, 0, 2.2, 2.2, 9, 44, M.chrome, 12);
+  rbox(g, -26, 26, -24, 24, 44, 55, 5, M.charcoalFab, { crownTop: 1.4, seg: 3 });
+  rbox(g, -24, 24, -27, -16, 54, 136, 7, M.charcoalFab, { crownFront: 1.6, tilt: -6, seg: 4 });
+  for (const sx of [-1, 1]) {
+    rbox(g, sx * 25 - 3, sx * 25 + 3, -22, -12, 66, 126, 3, M.charcoalFab, { tilt: -6, seg: 3 });
+    rbox(g, sx * 27 - 2.5, sx * 27 + 2.5, -14, 14, 63, 67, 1.5, M.black, { seg: 2 }); lbox(g, sx * 27 - 1.2, sx * 27 + 1.2, -2, 2, 52, 63, M.black);
+  }
+  pillow(g, 0, -13, 124, 24, 14, 7, M.throwFab, -6);
+}
+const gamingDeskBase = gamingDesk;
+function gamingDeskSoft(g, w, d) { gamingDeskBase(g, w, d); g.children[0].material = M.walnutFine; }
+// linen roman shade above any window: facing = the room side, top = window head height
+function romanShadeAt(cx, cy, facing, width, top = 245) {
+  const dz = top - 245;
+  item(cx, cy, facing, g => {
+    const w = width + 10;
+    for (let k = 0; k < 4; k++) rbox(g, -w / 2, w / 2, .5, 6.5 - k * .6, 216 + dz + k * 7.6, 224.5 + dz + k * 7.6, 3, M.linen, { crownFront: 1.1, seg: 3 });
+    lbox(g, -w / 2, w / 2, .5, 6, 246 + dz, 250 + dz, M.linen);
+  }, false);
+}
+// linen drum ceiling light with a brass rim, around each bedroom bulb
+M.drum = new THREE.MeshStandardMaterial({ color: 0xf1ebe1, roughness: 1, bumpMap: fabricBump, bumpScale: 0.5 });
+M.diffuser = std(0xfbf8f2, 0.7, 0, { emissive: 0xfff4e4, emissiveIntensity: 0.3 });
+function ceilingDrum(x, y) {
+  wcyl(furn, x, y, 4, 4, H - 1, H, M.cream, { cast: false, hang: true });
+  wcyl(furn, x, y, .3, .3, 252, H - 1, M.black, { seg: 6, cast: false, hang: true });
+  wcyl(furn, x, y, 22, 22, 234, 252, M.drum, { seg: 48, cast: false, hang: true });
+  wcyl(furn, x, y, 21.6, 21.6, 233.4, 234, M.diffuser, { seg: 48, cast: false, hang: true });
+  wcyl(furn, x, y, 22.4, 22.4, 251, 252.6, M.brass, { seg: 48, cast: false, hang: true });
+}
+if (FIX.soft) {
+  bed = bedSoft; nightstand = nightstandSoft; wardrobe = wardrobeSoft; desk = deskSoft; officeChair = taskChair;
+  gamingDesk = gamingDeskSoft; gamingChair = gamingChairSoft;
+  for (const [x, y] of [[631, 175], [892, 175], [1348, 190], [1485, 545], [210, 930]]) ceilingDrum(x, y);
+}
+
+/* ------------------------------------------------------------------ */
 /* Furnishing, room by room                                            */
 /* ------------------------------------------------------------------ */
 // living room: a sofa exactly 3.00 m long on the wall facing the TV, centred on it, with the chaise at the window end
@@ -1422,23 +1577,26 @@ ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
 })();
 
 // kids' room 1 (entered through the flush door in the TV wall)
-// layout: desk under the window and clear of the door swing, bed along the quiet wall shared with kids' room 2,
-// wardrobe on the TV wall (it also damps sound from the living room); the middle of the room stays free
-rug(582, 655, 150, 300, M.rug2);
-rectItem([512, 572, 172, 320], 'E', (g, w, d) => wardrobe(g, w, d, 220));
-rectItem([660, 750, 130, 320], 'N', (g, w, d) => bed(g, w, d, M.duvetBlue, 72));
-rectItem([592, 702, 30, 85], 'S', desk);
-item(636, 112, -90, officeChair, false);
-art(667, 743, 317.5, 320, 104, 156, 2);
+// layout like kids' room 2: the bed's head on the window wall, along the quiet wall shared with kids' room 2,
+// a compact wardrobe from the foot of the bed to the far wall, the desk on the opposite (bathroom) wall
+rug(556, 646, 100, 240, M.rug2);
+rectItem([656, 746, 30, 220], 'S', (g, w, d) => bed(g, w, d, M.duvetBlue, 72));
+rectItem([690, 750, 222, 320], 'W', (g, w, d) => wardrobe(g, w, d, 240, true));
+rectItem([516, 626, 262, 320], 'N', desk);
+item(571, 236, 90, officeChair, false);
+art(512, 514.5, 160, 240, 110, 168, 2);
+if (FIX.soft) romanShadeAt(587.5, 30, 90, 125);
 // kids' room 2 (through the hall passage, next to the bathroom)
-// layout: desk under the window, bed in the far corner where it sees the door, wardrobe by the entrance
-// on the wall shared with kids' room 1 (back to back with that room's bed); no furniture blocks a door
-rug(826, 916, 110, 300, M.rug1);
-rectItem([922, 1012, 30, 220], 'S', (g, w, d) => bed(g, w, d, M.duvetGreen, 72));
-rectItem([760, 820, 170, 320], 'E', (g, w, d) => wardrobe(g, w, d));
+// layout: desk under the window, bed's head on the window wall in the far corner, a compact wardrobe
+// from the foot of the bed to the wall; no furniture blocks a door
+rug(812, 906, 120, 300, M.rug1);
+rectItem([918, 1008, 30, 220], 'S', (g, w, d) => bed(g, w, d, M.duvetGreen, 72));
+rectItem([952, 1012, 222, 320], 'W', (g, w, d) => wardrobe(g, w, d, 240, true));
 rectItem([766, 886, 30, 90], 'S', desk);
 item(826, 118, -90, officeChair, false);
 art(1009.5, 1012, 80, 180, 108, 160, 4);
+art(760, 762.5, 170, 270, 112, 172, 0);
+if (FIX.soft) romanShadeAt(826.5, 30, 90, 125);
 // kids' bathroom (was the parents' bathroom)
 showerTray(668, 745, 330, 430, [[743, 745, 330, 396], [668, 712, 428, 430]], [700, 360, 700, 331]);
 item(797, 344, 90, toilet);
@@ -1461,15 +1619,16 @@ for (const x of [1046, 1170]) wbox(furn, x - 1, x + 1, 180, 218, 146, 152, M.alu
 obstacles.push([1047, 1101, 83, 137], [1080, 1172, 36, 72]);
 
 // bedroom 2: two girls
-rug(1306, 1394, 96, 252, M.rugPink);
-rectItem([1206, 1296, 32, 232], 'S', (g, w, d) => bed(g, w, d, M.duvetPink, 72));
-rectItem([1400, 1490, 32, 232], 'S', (g, w, d) => bed(g, w, d, M.duvetLilac, 72));
-rectItem([1325, 1375, 32, 72], 'S', nightstand);
-rectItem([1380, 1490, 301, 361], 'N', (g, w, d) => wardrobe(g, w, d));
-rectItem([1290, 1376, 306, 361], 'N', desk);
-item(1333, 284, 90, officeChair, false);
-art(1222, 1282, 30, 32.5, 116, 168, 1); art(1432, 1484, 30, 32.5, 116, 168, 3);
+// layout: a 110 cm bunk bed on the east wall, the wardrobe at right angles to it on the south wall,
+// the desk on the west wall facing the bed; the way in from the door nook stays clear
+rug(1272, 1362, 70, 280, M.rugPink);
+rectItem([1377, 1487, 36, 236], 'S', (g, w, d) => bunkBed(g, w, d, M.duvetPink, M.duvetLilac));
+rectItem([1325, 1493, 301, 361], 'N', (g, w, d) => wardrobe(g, w, d, 240, true));
+rectItem([1203, 1263, 60, 200], 'E', desk);
+item(1292, 130, 180, officeChair, false);
+art(1222, 1282, 30, 32.5, 116, 168, 1);
 art(1203, 1205.5, 380, 470, 120, 180, 1);
+if (FIX.soft) romanShadeAt(1360.5, 30, 90, 125);
 
 // safe room: teenage gamer
 // layout: a real 3-door wardrobe on the west wall instead of the bookcase, the desk on the east wall at right
@@ -1480,22 +1639,25 @@ rectItem([1574, 1646, 404, 556], 'W', gamingDesk);
 item(1540, 480, 0, gamingChair, false);
 rectItem([1446, 1646, 560, 680], 'W', (g, w, d) => bed(g, w, d, M.duvetDark, 90));
 for (const z of [150, 186]) {
-  wbox(furn, 1624, 1646, 418, 542, z, z + 2.5, M.walnut);
+  wbox(furn, 1624, 1646, 418, 542, z, z + 2.5, FIX.soft ? M.walnutFine : M.walnut);
   let y = 422, k = z; while (y < 520) { const bw = 2.5 + (k * 7) % 4, bh = 20 + (k * 13) % 9; wbox(furn, 1628, 1644, y, y + bw, z + 2.5, z + 2.5 + bh, M.books[k % M.books.length], { cast: false }); y += bw + .5; k++; }
 }
-wbox(furn, 1335, 1505, 404, 405.5, 212, 214, M.ledViolet, { hang: true, cast: false });
+wbox(furn, 1392, 1505, 404, 405.5, 212, 214, M.ledViolet, { hang: true, cast: false });
 wbox(furn, 1644.5, 1646, 420, 684, 236, 238, M.ledCyan, { hang: true, cast: false });
 art(1643.5, 1646, 588, 652, 124, 200, 5);
 art(1530, 1610, 685.5, 688, 118, 176, 0);
+if (FIX.soft) romanShadeAt(1585, 404, 90, 100, 207);
 
 // bedroom 3: wardrobe moved to the shower-room wall so the way in stays open
-rug(120, 320, 788, 866, M.rug2);
-rectItem([110, 250, 871, 1071], 'N', (g, w, d) => bed(g, w, d, M.duvet3));
-rectItem([65, 105, 1028, 1068], 'N', nightstand);
+rug(100, 300, 812, 960, M.rug2);
+rectItem([110, 250, 868, 1068], 'N', (g, w, d) => bed(g, w, d, M.duvet3));
+rectItem([65, 105, 1026, 1066], 'N', nightstand);
+rectItem([255, 295, 1026, 1066], 'N', nightstand);
 rectItem([330, 390, 892, 1071], 'W', (g, w, d) => wardrobe(g, w, d));
 rectItem([30, 90, 795, 905], 'E', desk);
 item(112, 838, 180, officeChair, false);
-art(138, 222, 1068.5, 1071, 128, 182, 4);
+if (FIX.soft) { flutedBox(60, 300, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
+else art(138, 222, 1068.5, 1071, 128, 182, 4);
 // shower room
 showerTray(513, 624, 986, 1071, [[513, 575, 985, 987], [513, 515, 987, 1071]], [590, 1045, 622, 1045]);
 item(446, 1057, -90, toilet);
@@ -1901,6 +2063,7 @@ function setLamps(v) {
   for (const { L, k, zone } of LAMPS) { L.intensity = k * v * (zone === 'rooms' && !roomsOn ? 0 : 1); L.visible = k * v > 1e-3; }
   if (M.ledWarm) M.ledWarm.emissiveIntensity = 2.4 * v;
   M.shade.emissiveIntensity = 0.05 + 1.6 * v;
+  if (M.diffuser) M.diffuser.emissiveIntensity = 0.3 + 1.4 * v;
   trimMat.emissiveIntensity = 2.5 * v;
 }
 function bakeEnv(force) {
@@ -1984,7 +2147,7 @@ const TOUR_KEYS = [
   [896, 455, 892, 150, 116],
   [893, 314, 800, 60, 110],    // kids' room 2: desk under the window
   [884, 282, 975, 110, 105],   // bed in the far corner
-  [886, 262, 780, 260, 110],   // wardrobe by the door, turning back
+  [886, 262, 990, 280, 120],   // wardrobe at the foot of the bed, turning back
   [893, 300, 896, 620, 118],
   [895, 440, 897, 660, 120],
   [905, 605, 1100, 640, 120],
