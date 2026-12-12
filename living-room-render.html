@@ -247,15 +247,16 @@ if (CAPTURE) document.body.classList.add('capture');
 /* Plan data — centimetres, origin = outer corner of north & west walls */
 /* x grows east (right on the sheet), y grows south (down on the sheet) */
 /* ------------------------------------------------------------------ */
-const W = (x0, x1, y0, y1, open = []) => ({ x0, x1, y0, y1, open });
+// lobby: which faces of the wall are in the floor lobby ('E' east, 'S' south, 'all'); they get the lobby finish
+const W = (x0, x1, y0, y1, open = [], lobby = null) => ({ x0, x1, y0, y1, open, lobby });
 const O = (a0, a1, kind, b = 0, t = 210) => ({ a0, a1, kind, b, t });
 const WALLS = [
   // exterior
   W(0, 1523, 0, 30, [O(88, 388, 'slider', 0, 249), O(525, 650, 'win', 40, 245), O(764, 889, 'win', 40, 245), O(1071, 1176, 'louver', 0, 245), O(1298, 1423, 'win', 40, 245)]),
   W(0, 30, 30, 1093, [O(70, 195, 'win', 40, 245), O(511, 636, 'win', 100, 245), O(816, 941, 'win', 40, 245)]),
-  W(30, 654, 1071, 1093),
-  W(630, 654, 688, 1071, [O(754, 859, 'door')]),
-  W(654, 1679, 688, 717),
+  W(30, 654, 1071, 1093, [], 'E'),
+  W(630, 654, 688, 1071, [O(754, 859, 'door')], 'E'),
+  W(654, 1679, 688, 717, [], 'S'),
   W(1646, 1679, 361, 688),
   W(1298, 1646, 361, 404, [O(1535, 1635, 'win', 107, 207)]),
   W(1493, 1523, 0, 361),
@@ -281,6 +282,28 @@ const WALLS = [
   W(390, 630, 911, 921),                             // en-suite 1.50 deep (was 1.79)
   W(390, 400, 921, 1071, [O(925, 995, 'door')]),     // en-suite door from the bedroom
   W(482, 504, 1049, 1071),         // en-suite: boxed-in soil stack between the toilet and the shower
+  // floor lobby (shared core), traced from the developer's floor plan at the same scale as the flat
+  W(630, 654, 1093, 1500, [], 'E'),                  // corridor outside the front door: west side, past the flat
+  W(654, 813, 1475, 1500, [], 'all'),                // its south end: a neighbour's front door
+  W(790, 813, 922, 1475, [], 'all'),                 // its east side: trash room and stair doors
+  W(790, 1140, 717, 790, [], 'all'),                 // service cupboards on the north side
+  W(1140, 1167, 717, 803, [], 'all'),
+  W(813, 1143, 922, 990, [], 'all'),                 // service cupboards on the south side
+  W(957, 965, 990, 1173, [], 'all'), W(1040, 1057, 990, 1173, [], 'all'),   // trash room | chute | compactor
+  W(1143, 1167, 922, 1173, [], 'all'),
+  W(1167, 1963, 922, 950, [], 'all'),                // elevator wall: four landing doors
+  W(1360, 1370, 950, 1173, [], 'all'), W(1555, 1565, 950, 1173, [], 'all'), W(1745, 1755, 950, 1223, [], 'all'),   // between the shafts
+  W(790, 1750, 1173, 1203, [], 'all'),               // behind the elevators, in front of the stairs
+  W(940, 1600, 1307, 1340, [], 'all'),               // scissor stair: wall between the two flights
+  W(933, 943, 1340, 1450, [], 'all'), W(1595, 1605, 1203, 1307, [], 'all'),
+  W(1727, 1750, 1203, 1450, [], 'all'),
+  W(790, 1750, 1450, 1477, [], 'all'), W(1483, 1750, 1477, 1557, [], 'all'),
+  W(1750, 1963, 1223, 1297, [], 'all'),              // cupboards around the second stair door
+  W(1750, 1963, 1443, 1557, [], 'all'),
+  W(1963, 1990, 717, 1297, [O(797, 917, 'door')], 'all'),   // smoke door to the east corridor (held open)
+  W(1679, 2150, 688, 717, [], 'all'),
+  W(2130, 2150, 717, 1580, [], 'all'),               // east corridor: neighbours' front doors
+  W(1963, 2130, 1557, 1580, [], 'all'),
 ];
 // closed / open = direction of the leaf from its hinge, in plan degrees (0 = east, 90 = south)
 const DOORS = [
@@ -294,26 +317,32 @@ const DOORS = [
   { name: 'ממ״ד', hinge: [1300, 681], closed: -90, open: -180, w: 76, h: 200, kind: 'steel' },
   { name: 'חדר ילדים 1', hinge: [505, 47], closed: 90, open: 0, w: 76, kind: 'flush' },
 ];
+// The size shown for a room is measured wall to wall from its first rect, or from `size` where the room
+// is L-shaped, so it can never drift from the walls again. noDims: halls, no size shown.
 const ROOMS = [
-  { name: 'סלון, פינת אוכל ומטבח', dims: '6.27 × 7.36', floor: 'stone', label: [292, 262], spawn: [430, 360, -143],
+  { name: 'סלון, פינת אוכל ומטבח', size: [30, 658, 30, 756], floor: 'stone', label: [292, 262], spawn: [430, 360, -143],
     rects: [[30, 502, 30, 330], [30, 658, 330, 519], [30, 658, 519, 688], [30, 484, 688, 756]] },
-  { name: 'מבואה ומסדרון', dims: '', floor: 'stone', label: [905, 640], spawn: [585, 835, -90],
+  { name: 'מבואה ומסדרון', noDims: true, floor: 'stone', label: [905, 640], spawn: [585, 835, -90],
     rects: [[658, 963, 519, 688], [963, 1298, 579, 688], [1203, 1298, 494, 579], [509, 630, 688, 911]] },
-  { name: 'חדר ילדים 1', dims: '2.38 × 2.90', floor: 'wood', label: [612, 235], spawn: [545, 185, -20], rects: [[512, 750, 30, 320]] },
-  { name: 'חדר ילדים 2', dims: '2.52 × 2.90', floor: 'wood', label: [866, 262], spawn: [900, 250, -90],
+  { name: 'חדר ילדים 1', floor: 'wood', label: [612, 235], spawn: [545, 185, -20], rects: [[512, 750, 30, 320]] },
+  { name: 'חדר ילדים 2', floor: 'wood', label: [866, 262], spawn: [900, 250, -90],
     rects: [[760, 1012, 30, 320], [853, 953, 320, 509]] },
-  { name: 'רחצה ילדים', dims: '1.75 × 1.79', floor: 'tile', label: [756, 440], spawn: [790, 470, -90], rects: [[668, 843, 330, 509]] },
-  { name: 'חדר רחצה', dims: '2.30 × 3.17', floor: 'tile', label: [1068, 440], spawn: [1070, 520, -90],
+  { name: 'רחצה ילדים', floor: 'tile', label: [756, 440], spawn: [790, 470, -90], rects: [[668, 843, 330, 509]] },
+  { name: 'חדר רחצה', size: [963, 1193, 247, 564], floor: 'tile', label: [1068, 440], spawn: [1070, 520, -90],
     rects: [[1022, 1193, 247, 330], [963, 1193, 330, 564]] },
-  { name: 'מסתור כביסה', dims: '1.36 × 1.90', floor: 'concrete', label: [1108, 140], spawn: [1120, 165, -90], rects: [[1040, 1176, 30, 220]], service: true },
-  { name: 'חדר בנות', dims: '2.90 × 3.31', floor: 'wood', label: [1348, 272], spawn: [1250, 300, -60],
+  { name: 'מסתור כביסה', floor: 'concrete', label: [1108, 140], spawn: [1120, 165, -90], rects: [[1040, 1176, 30, 220]], service: true },
+  { name: 'חדר בנות', floor: 'wood', label: [1348, 272], spawn: [1250, 300, -60],
     rects: [[1203, 1493, 30, 361], [1203, 1298, 361, 484]] },
-  { name: 'ממ״ד · חדר נער', dims: '3.21 × 2.84', floor: 'wood', label: [1480, 520], spawn: [1415, 620, -40], rects: [[1325, 1646, 404, 688]] },
-  { name: 'חדר שינה 3', dims: '3.60 × 3.05', floor: 'wood', label: [322, 962], spawn: [300, 830, 180],
+  { name: 'ממ״ד · חדר נער', floor: 'wood', label: [1480, 520], spawn: [1415, 620, -40], rects: [[1325, 1646, 404, 688]] },
+  { name: 'חדר שינה 3', floor: 'wood', label: [322, 962], spawn: [300, 830, 180],
     rects: [[30, 390, 766, 1071], [390, 484, 766, 782], [390, 499, 782, 911]] },
-  { name: 'מקלחת', dims: '2.25 × 1.50', floor: 'tile', label: [520, 955], spawn: [482, 948, 90], rects: [[400, 630, 921, 1071]] },
-  { name: 'מרפסת', dims: '8.72 × 2.05', floor: 'deck', label: [460, -110], spawn: [470, -40, -90], rects: [[24, 896, -205, 0]], outdoor: true },
+  { name: 'מקלחת', floor: 'tile', label: [520, 955], spawn: [482, 948, 90], rects: [[400, 630, 921, 1071]] },
+  { name: 'לובי קומתי', noDims: true, common: true, floor: 'lobby', label: [1560, 822], spawn: [722, 1010, -90],
+    rects: [[654, 790, 717, 1475], [790, 1167, 790, 922], [1167, 1963, 717, 922], [1963, 1990, 797, 917],
+            [1990, 2130, 717, 1297], [1963, 2130, 1297, 1557], [1750, 1963, 1297, 1443]] },
+  { name: 'מרפסת', floor: 'deck', label: [460, -110], spawn: [470, -40, -90], rects: [[24, 896, -205, 0]], outdoor: true },
 ];
+for (const r of ROOMS) { const [x0, x1, y0, y1] = r.size || r.rects[0]; r.dims = r.noDims ? '' : `${((x1 - x0) / 100).toFixed(2)} × ${((y1 - y0) / 100).toFixed(2)}`; }
 const area = r => r.rects.reduce((s, [a, b, c, d]) => s + (b - a) * (d - c), 0) / 10000;
 
 /* ------------------------------------------------------------------ */
@@ -503,6 +532,15 @@ const M = {
   books: [0x3c5a73, 0xb1543c, 0xd6c29a, 0x5e7d5a, 0x2f2f33, 0x9a7aa0, 0xc9a44c, 0x7e8c94].map(c => std(c, 0.9)),
 };
 const WALL_MATS = [M.wall, M.wall, M.cap, M.wall, M.wall, M.wall];
+// Floor lobby: no windows, lit day and night by its ceiling lights. Real lamps there would shine through
+// the walls into the flat, so the lobby finishes carry a little of that light themselves.
+const lobbyLit = (m, k = 0.16) => { m.emissive = m.color.clone(); m.emissiveIntensity = k; if (m.map) m.emissiveMap = m.map; return m; };
+Object.assign(M, {
+  lobbyWall: lobbyLit(std(0xece8e1, 0.9), 0.24), lobbyStone: lobbyLit(std(0xd8cfbf, 0.32), 0.2), lobbyCeil: lobbyLit(std(0xf4f3ef, 0.95), 0.3),
+  lobbyDoor: lobbyLit(std(0xdcd6cc, 0.6), 0.2), fireDoor: lobbyLit(std(0xb7bbb8, 0.45, 0.3), 0.1), inox: lobbyLit(std(0xc4c8ca, 0.3, 0.85), 0.06),
+  lobbyLight: std(0xffffff, 0.5, 0, { emissive: 0xfff6e8, emissiveIntensity: 1.6 }),
+});
+{ const L = M.lobbyWall, w = M.wall; var LOBBY_MATS = { all: [L, L, M.cap, L, L, L], E: [L, w, M.cap, w, w, w], S: [w, w, M.cap, w, L, w] }; }
 for (const m of Object.values(M).flat()) if (m.isMeshStandardMaterial && m.metalness < 0.3) m.envMapIntensity = 0.7;
 
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -544,6 +582,11 @@ const TEX = {
     speckle(g, s, '60,40,25', 900, 0.12);
   }),
   concrete: canvasTex(256, (g, s) => { g.fillStyle = '#c9c6c0'; g.fillRect(0, 0, s, s); speckle(g, s, '80,80,80', 900, 0.08); }),
+  lobby: canvasTex(512, (g, s) => {   // 60 x 60 grey porcelain, a slight shade change from tile to tile
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const v = 196 + (rnd() - .5) * 8; g.fillStyle = `rgb(${v | 0},${(v - 2) | 0},${(v - 6) | 0})`; g.fillRect(i * s / 2, j * s / 2, s / 2, s / 2); }
+    speckle(g, s, '70,68,64', 2600, 0.06);
+    g.fillStyle = '#a6a29b'; for (const p of [0, s / 2]) { g.fillRect(p, 0, 2, s); g.fillRect(0, p, s, 2); }
+  }),
 };
 
 // fix 2: large-format porcelain with tile-to-tile shade variation instead of one tile repeated
@@ -619,7 +662,7 @@ function rectItem(r, front, build, solid = true) {
 /* ------------------------------------------------------------------ */
 const FOOT = [[0, 1019, 0, 717], [1019, 1040, 0, 717], [1040, 1176, 220, 717], [1176, 1523, 0, 717], [0, 654, 717, 1093], [1523, 1679, 361, 717]];
 const floors = [];
-const FLOOR_LOOK = { stone: 0.55, wood: 0.6, tile: 0.35, deck: 0.85, concrete: 0.95 };
+const FLOOR_LOOK = { stone: 0.55, wood: 0.6, tile: 0.35, deck: 0.85, concrete: 0.95, lobby: 0.4 };
 function floorRect([x0, x1, y0, y1], key, z = 0.3) {
   const big = FIX.soft && key === 'stone', ts = big ? 360 : 120;
   const t = (big ? TEX.stone2 : TEX[key]).clone(); t.needsUpdate = true;
@@ -632,7 +675,10 @@ function floorRect([x0, x1, y0, y1], key, z = 0.3) {
 }
 for (const r of FOOT) floorRect(r, 'stone', 0.05);          // thresholds under door openings
 floorRect([1040, 1176, 30, 220], 'concrete', 0.06);
-for (const room of ROOMS) for (const r of room.rects) floorRect(r, room.floor, room.floor === 'stone' ? 0.2 : 0.3);
+for (const room of ROOMS) for (const r of room.rects) {
+  const f = floorRect(r, room.floor, room.floor === 'stone' ? 0.2 : 0.3);
+  if (room.common) lobbyLit(f.material, 0.24);
+}
 for (const [x0, x1, y0, y1] of [...FOOT, [1040, 1176, 0, 220], [0, 920, -229, 0]]) wbox(scene, x0, x1, y0, y1, -32, 0, M.slab, { cast: false });
 
 const ceil = new THREE.Group(); scene.add(ceil);
@@ -739,7 +785,8 @@ function mergeStatic(parent, tag = () => '') {
 function buildWalls(capH) {
   for (const c of [...wallGroup.children]) { wallGroup.remove(c); c.geometry.dispose(); }
   for (const w of WALLS) {
-    pieces(w, capH, (x0, x1, y0, y1, z0, z1) => wbox(wallGroup, x0, x1, y0, y1, z0, z1, WALL_MATS));
+    const mats = w.lobby ? LOBBY_MATS[w.lobby] : WALL_MATS;
+    pieces(w, capH, (x0, x1, y0, y1, z0, z1) => wbox(wallGroup, x0, x1, y0, y1, z0, z1, mats));
     for (const o of w.open) fill(w, o, capH, wallGroup);
   }
   mergeStatic(wallGroup);
@@ -748,7 +795,6 @@ for (const w of WALLS) {
   pieces(w, H, (x0, x1, y0, y1, z0) => { if (z0 === 0) obstacles.push([x0, x1, y0, y1]); });
   for (const o of w.open) if (o.kind === 'louver') obstacles.push([o.a0, o.a1, w.y0, w.y1]);
 }
-obstacles.push([654, 780, 730, 880]);   // landing outside the front door: keep the walk inside the flat
 
 /* balcony parapet with glass railing */
 const rail = new THREE.Group(); scene.add(rail);
@@ -1814,6 +1860,82 @@ rectItem([360, 560, -203, -176], 'S', planter);
 item(860, -170, 0, g => plant(g, true));
 
 /* ------------------------------------------------------------------ */
+/* Floor lobby: the shared core outside the front door, traced from the */
+/* developer's plan of floors 22-26 (walls are in WALLS)               */
+/* ------------------------------------------------------------------ */
+{
+  const signTex = (w, h, draw) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, maxAniso); return t;
+  };
+  const glow = (t, k = 0.9) => std(0xffffff, 0.5, 0, { map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: k });
+  const exitSign = glow(signTex(256, 96, (g, w, h) => {
+    g.fillStyle = '#1d8a4f'; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 52px Rubik, Assistant, sans-serif'; g.direction = 'rtl'; g.fillText('יציאה', w / 2 + 22, h / 2 + 3);
+    g.beginPath(); g.moveTo(26, h / 2); g.lineTo(52, h / 2 - 18); g.lineTo(52, h / 2 + 18); g.fill();
+  }));
+  const floorShow = glow(signTex(128, 48, (g, w, h) => {
+    g.fillStyle = '#111315'; g.fillRect(0, 0, w, h); g.fillStyle = '#f4f1ea'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 34px Assistant, sans-serif'; g.fillText('26', w / 2, h / 2 + 2);
+  }), 1.1);
+  const plate = glow(signTex(128, 64, (g, w, h) => {
+    g.fillStyle = '#2d3133'; g.fillRect(0, 0, w, h); g.fillStyle = '#ece8df'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 38px Assistant, sans-serif'; g.fillText('126', w / 2, h / 2 + 2);
+  }), 0.35);
+
+  // slab, ceiling with downlights, and floors of the rooms you don't walk into
+  M.lobbyCeil.shadowSide = THREE.FrontSide;
+  for (const r of [[654, 2150, 717, 1477], [654, 813, 1477, 1500], [1483, 2150, 1477, 1580]]) {   // the core's outline
+    wbox(scene, ...r, -32, 0, M.slab, { cast: false }); wbox(ceil, ...r, H, H + 30, M.lobbyCeil);
+  }
+  for (const [x, y] of [[722, 775], [722, 925], [722, 1075], [722, 1225], [722, 1375], [900, 856], [1060, 856],
+                        [1270, 820], [1465, 820], [1655, 820], [1840, 820], [2060, 790], [2060, 960], [2060, 1130], [2060, 1300], [2060, 1470], [1860, 1370]])
+    wcyl(furn, x, y, 7, 7, H - .6, H, M.lobbyLight, { cast: false, hang: true });
+  for (const r of [[813, 957, 990, 1173], [965, 1040, 990, 1173], [1057, 1143, 990, 1173]]) floorRect(r, 'concrete', 0.3);
+  lobbyLit(floorRect([813, 1727, 1203, 1450], 'lobby', 0.3).material, 0.24);        // stair landings
+  for (const r of [[1167, 1360, 950, 1173], [1370, 1555, 950, 1173], [1565, 1745, 950, 1173], [1755, 1963, 950, 1223]])
+    wbox(furn, ...r, 0, 1, M.black, { cast: false });                               // elevator shafts
+  wcyl(furn, 1002, 1082, 30, 30, 0, H, M.concrete);                                 // trash chute
+  for (let i = 0; i < 15; i++) {   // scissor stair: a flight up from each landing (the view from above shows the steps below the cut)
+    const top = 17.6 * (i + 1), z0 = Math.max(0, top - 22);
+    wbox(furn, 943 + 28 * i, 943 + 28 * (i + 1), 1205, 1305, z0, top, M.lobbyStone);
+    wbox(furn, 1595 - 28 * (i + 1), 1595 - 28 * i, 1342, 1448, z0, top, M.lobbyStone);
+  }
+
+  // elevator wall: stone cladding, four landing doors with a floor display, call buttons between them
+  wbox(furn, 1167, 1963, 918, 922, 0, H, M.lobbyStone);
+  for (const [a, b] of [[1227, 1317], [1420, 1510], [1610, 1700], [1777, 1887]]) {
+    wbox(furn, a - 6, a, 915, 918, 0, 218, M.inox); wbox(furn, b, b + 6, 915, 918, 0, 218, M.inox); wbox(furn, a - 6, b + 6, 915, 918, 212, 218, M.inox);
+    wbox(furn, a, (a + b) / 2 - .4, 916.5, 918, 0, 212, M.inox); wbox(furn, (a + b) / 2 + .4, b, 916.5, 918, 0, 212, M.inox);
+    wbox(furn, a - 6, b + 6, 905, 918, 0, .6, M.inox, { cast: false });              // sill
+    wbox(furn, (a + b) / 2 - 14, (a + b) / 2 + 14, 916, 918, 226, 237, floorShow, { cast: false });
+  }
+  for (const x of [1368, 1738]) {
+    wbox(furn, x - 5, x + 5, 916.6, 918, 100, 128, M.inox, { cast: false });
+    for (const z of [105, 117]) wbox(furn, x - 1.6, x + 1.6, 916, 916.6, z, z + 3.2, M.lobbyLight, { cast: false });
+  }
+
+  // doors drawn on the walls: service cupboards, trash room, stairs, neighbours
+  const leaf = (x0, x1, y0, y1, h, mat) => wbox(furn, x0, x1, y0, y1, 0, h, mat, { cast: false });
+  for (const [a, b] of [[795, 880], [885, 970], [975, 1032], [1037, 1135]]) leaf(a, b, 790, 791.5, 240, M.lobbyDoor);   // north cupboards
+  for (const [a, b] of [[818, 885], [890, 957], [962, 1058], [1063, 1138]]) leaf(a, b, 920.5, 922, 220, M.lobbyDoor);  // south cupboards
+  for (const [a, b] of [[1758, 1855], [1862, 1958]]) { leaf(a, b, 1297, 1298.5, 220, M.lobbyDoor); leaf(a, b, 1441.5, 1443, 220, M.lobbyDoor); }
+  leaf(788.5, 790, 1045, 1125, 210, M.lobbyDoor);                                    // trash room
+  for (const [x0, x1, y0, y1, sx, sy] of [[788.5, 790, 1215, 1305, 787.5, 1260], [1750, 1751.5, 1330, 1420, 1752.5, 1375]]) {   // stair doors
+    leaf(x0, x1, y0, y1, 212, M.fireDoor);
+    const bx = x0 < 900 ? x0 - 1.5 : x1;                                             // push bar
+    wbox(furn, bx, bx + 1.5, y0 + 8, y1 - 8, 100, 104, M.inox, { cast: false });
+    wbox(furn, sx - 1, sx + 1, sy - 17, sy + 17, 224, 236, exitSign, { cast: false });
+  }
+  for (const [x0, x1, y0, y1] of [[675, 775, 1473.5, 1475], [2128.5, 2130, 755, 855], [2128.5, 2130, 1445, 1545]]) {   // neighbours' front doors
+    const ns = x1 - x0 > y1 - y0;
+    wbox(furn, ns ? x0 - 5 : x0, ns ? x1 + 5 : x1, ns ? y0 : y0 - 5, ns ? y1 : y1 + 5, 0, 220, M.alu, { cast: false });
+    wbox(furn, ns ? x0 : x0 - .8, ns ? x1 : x1 - .8, ns ? y0 - .8 : y0, ns ? y1 - .8 : y1, 0, 215, M.leafEntry, { cast: false });
+  }
+  wbox(furn, 654, 655.2, 868, 886, 141, 150, plate, { cast: false });               // our number by the front door
+}
+
+/* ------------------------------------------------------------------ */
 /* Full-height walls, ceiling slab, doors                              */
 /* ------------------------------------------------------------------ */
 buildWalls(H); doorHeights(H);
@@ -1825,7 +1947,8 @@ for (const d of DOORS) { d.t = d.target = d.name === 'דלת הכניסה' || d.
 const sun = new THREE.DirectionalLight(0xffffff, 3);
 sun.castShadow = true;
 sun.shadow.mapSize.setScalar(MOBILE ? 2048 : 4096);
-Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 100 });
+Object.assign(sun.shadow.camera, { left: -14.5, right: 14.5, top: 14.5, bottom: -14.5, near: 1, far: 100 });   // the flat and the floor lobby
+const SUN_AT = new THREE.Vector3((1075 - OX) * S, 0, (675 - OY) * S);
 sun.shadow.camera.updateProjectionMatrix();
 sun.shadow.bias = -0.00025; sun.shadow.normalBias = 0.035;
 scene.add(sun, sun.target);
@@ -2146,7 +2269,7 @@ function applyTime() {
   const lit = Math.max(0, Math.min(1, (e + 0.5) / 2.5));
   sun.intensity = L.sunI * lit; sun.visible = sun.intensity > 0.01;
   sun.color.copy(L.sun.r + L.sun.g + L.sun.b > 0 ? L.sun : _c1.set(0xffffff));
-  sun.position.copy(dir).multiplyScalar(50); sun.target.position.set(0, 0, 0); sun.target.updateMatrixWorld();
+  sun.position.copy(dir).multiplyScalar(50).add(SUN_AT); sun.target.position.copy(SUN_AT); sun.target.updateMatrixWorld();
   hemi.color.copy(L.zen).lerp(_c1.set(0xffffff), 0.55); hemi.groundColor.copy(L.gnd).lerp(_c1.set(0xd8cbb7), 0.4); hemi.intensity = L.hemi * (FIX.light ? 0.15 : 1);
   const skyK = Math.max(0, Math.min(1, L.hemi / 0.55));
   for (const { L: P, area } of PORTALS) { P.intensity = area * 2.3 * skyK; P.visible = P.intensity > 1e-3; P.color.copy(L.zen).lerp(L.hor, 0.6).lerp(_c1.set(0xfff3e6), 0.9); }
@@ -2576,8 +2699,8 @@ function planView({ x0, x1, y0, y1, px = 1600, minutes = 720 }) {
   }
   g.setLineDash([]); g.direction = 'rtl'; g.textAlign = 'center';
   for (const r of ROOMS) {
-    const [lx, ly] = r.label; if (lx < x0 + 40 || lx > x1 - 40 || ly < y0 + 20 || ly > y1 - 20 || !r.dims) continue;
-    const t1 = r.name, t2 = r.dims + ' מ׳';
+    const [lx, ly] = r.label; if (lx < x0 + 40 || lx > x1 - 40 || ly < y0 + 20 || ly > y1 - 20 || !(r.dims || r.common)) continue;
+    const t1 = r.name, t2 = r.dims ? r.dims + ' מ׳' : '';
     g.font = `500 ${Math.round(12 * u * 1.6)}px "IBM Plex Mono", monospace`; const w2 = g.measureText(t2).width;
     g.font = `600 ${Math.round(15 * u * 1.6)}px Rubik, sans-serif`; const w1 = g.measureText(t1).width;
     const fh = 15 * u * 1.6, bw = Math.max(w1, w2) + 18 * u, bh = fh * 2.3;
@@ -2623,13 +2746,13 @@ const HOME = () => phone() ? [V3(-24.6, 36.5, 0.6), V3(0, 0, 0.6)] : [V3(-1.6, 1
 const yawFor = a => Math.atan2(-Math.cos(a * deg), -Math.sin(a * deg));
 
 // header figures
-const net = ROOMS.filter(r => !r.outdoor && !r.service).reduce((s, r) => s + area(r), 0);
+const net = ROOMS.filter(r => !r.outdoor && !r.service && !r.common).reduce((s, r) => s + area(r), 0);
 $('#netArea').textContent = Math.round(net);
-$('#balcArea').textContent = area(ROOMS.at(-1)).toFixed(1);
+$('#balcArea').textContent = area(ROOMS.find(r => r.outdoor)).toFixed(1);
 
 // room names and sizes
 for (const r of ROOMS) {
-  const el = document.createElement('div'); el.className = r.service || !r.dims ? 'tag minor' : 'tag';
+  const el = document.createElement('div'); el.className = r.service || r.common || !r.dims ? 'tag minor' : 'tag';
   el.innerHTML = `<b></b>${r.dims ? '<span></span>' : ''}`;
   el.querySelector('b').textContent = r.name;
   if (r.dims) el.querySelector('span').textContent = `${r.dims} · ${area(r).toFixed(1)} m²`;
@@ -2774,9 +2897,9 @@ function markRoom() {
 }
 
 // minimap while walking; a click on it moves you there
-const mm = $('#minimap'), mctx = mm.getContext('2d'), MB = [-30, 1700, -240, 1105];
+const mm = $('#minimap'), mctx = mm.getContext('2d'), MB = [-30, 2160, -240, 1590];
 let mmBase = null, mmS = 1, mmOX = 0, mmOY = 0;
-const FL_COL = { stone: 'rgba(160,150,135,.22)', wood: 'rgba(190,140,80,.32)', tile: 'rgba(110,150,160,.30)', deck: 'rgba(140,105,75,.30)', concrete: 'rgba(120,120,120,.22)' };
+const FL_COL = { stone: 'rgba(160,150,135,.22)', wood: 'rgba(190,140,80,.32)', tile: 'rgba(110,150,160,.30)', deck: 'rgba(140,105,75,.30)', concrete: 'rgba(120,120,120,.22)', lobby: 'rgba(120,118,112,.30)' };
 function drawMiniBase() {
   if (mm.hidden) return;
   const dpr = Math.min(devicePixelRatio, 2), w = mm.clientWidth, h = mm.clientHeight;
