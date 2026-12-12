@@ -1512,12 +1512,42 @@ art(1000, 1080, 686.5, 688.5, 130, 190, 3);
 item(980, 604, 0, g => plant(g), true);
 
 // balcony
+// a slim lounge facing the slider: 3-seat sofa backed onto the west railing, a small round table, a loveseat opposite.
+// Thin powder-coated frames on bare legs and 11 cm cushions keep it light on a 2 m deep balcony.
+const balFrame = std(0x36322e, 0.5, 0.55), balFab = fabric(0xc8bfb0, 0xeee6d8, 0.92);
+function sofaSlim(g, w, d, o = {}) {
+  const t = 3, zs = 28, za = 57, zb = 68, hw = w / 2, hd = d / 2;   // tube, seat deck, arm top, back rail
+  for (const sx of [-1, 1]) {
+    const x0 = sx < 0 ? -hw : hw - t, x1 = x0 + t;
+    lbox(g, x0, x1, hd - t, hd, 0, za, balFrame);                       // front post
+    lbox(g, x0, x1, -hd, -hd + t, 0, zb, balFrame);                     // back post
+    rbox(g, x0 - .5, x1 + .5, -hd, hd, za - 2.5, za, .8, balFrame);     // flat arm
+    lbox(g, x0, x1, -hd, hd, zs - 4, zs, balFrame);                     // seat side rail
+  }
+  lbox(g, -hw, hw, hd - t, hd, zs - 4, zs, balFrame);
+  lbox(g, -hw, hw, -hd, -hd + t, zs - 4, zs, balFrame);
+  lbox(g, -hw, hw, -hd, -hd + t, zb - 2.5, zb, balFrame);
+  lbox(g, -hw + t, hw - t, -hd + t, hd - t, zs - 2, zs - 1, balFrame, { cast: false });   // webbing deck
+  const n = Math.max(1, Math.round(w / 62)), x0 = -hw + t + .5, cw = (w - 2 * t - 1) / n;
+  for (let i = 0; i < n; i++) {
+    rbox(g, x0 + i * cw + .4, x0 + (i + 1) * cw - .4, -hd + 15, hd - .5, zs - 1, zs + 10, 3.5, balFab, { crownTop: 1, seg: 3 });
+    rbox(g, x0 + i * cw + .8, x0 + (i + 1) * cw - .8, -hd + t + .5, -hd + 14, zs + 9, zb + 5, 4.5, balFab, { crownFront: 1.4, tilt: -8, seg: 3 });
+  }
+  for (const [x, mat, roll] of o.pillows || []) pillow(g, x, -hd + 22, zs + 28, 40, 36, 12, mat, -14, 0, roll);
+}
+function sideTableSlim(g) {
+  lcyl(g, 0, 0, 22, 22, 42.5, 44.5, M.oakFine, 48);
+  lcyl(g, 0, 0, 15.5, 15.5, 40.5, 42.5, balFrame, 32);
+  for (let i = 0; i < 3; i++) { const a = i * 2 * Math.PI / 3 + Math.PI / 6; lcyl(g, Math.cos(a) * 14, Math.sin(a) * 14, 1, 1, 0, 41, balFrame, 8); }
+  lcyl(g, -6, 5, 3.6, 4.6, 44.5, 58, M.ceramic, 20);
+}
+rectItem([26, 96, -193, -13], 'E', (g, w, d) => sofaSlim(g, w, d, { pillows: [[-62, M.pillowOlive, 6], [64, M.pillowSand, -5]] }));
+item(147, -118, 0, sideTableSlim);
+rectItem([198, 264, -186, -62], 'W', (g, w, d) => sofaSlim(g, w, d, { pillows: [[-38, M.pillowSand, 5]] }));
 rectItem([600, 760, -146, -64], 'S', (g, w, d) => table(g, w, d, 74, M.lightTop, M.outdoor));
 for (const x of [626, 680, 734]) { item(x, -165, 90, g => chair(g, M.rattan, M.outdoor), false); item(x, -45, -90, g => chair(g, M.rattan, M.outdoor), false); }
-rectItem([118, 184, -188, -28], 'N', lounger); rectItem([212, 278, -188, -28], 'N', lounger);
-item(198, -48, 0, g => { lcyl(g, 0, 0, 16, 16, 44, 47, M.lightTop); lcyl(g, 0, 0, 2, 2, 0, 44, M.outdoor); lcyl(g, 0, 0, 12, 12, 0, 2, M.outdoor); });
 rectItem([360, 560, -203, -176], 'S', planter);
-item(860, -170, 0, g => plant(g, true)); item(50, -40, 0, g => plant(g));
+item(860, -170, 0, g => plant(g, true));
 
 /* ------------------------------------------------------------------ */
 /* Full-height walls, ceiling slab, doors                              */
@@ -1940,7 +1970,7 @@ const TOUR_KEYS = [
   [380, 140, 720, 95, 112],    // peek into kids' room 1 through the flush door
   [318, 120, 320, -200, 110],  // towards the balcony
   [318, 10, 330, -200, 100],
-  [300, -112, 60, -120, 100],  // balcony, looking west
+  [335, -104, 60, -118, 72],   // balcony, looking west over the lounge
   [340, -114, 380, -700, 105], // the view over the railing
   [380, -116, 780, -105, 95],  // balcony, looking east to the dining set
   [330, -30, 250, 320, 110],
