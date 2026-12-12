@@ -69,6 +69,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #caption span{font:500 13px var(--f-body);opacity:.92}
 
 .labels{position:absolute;inset:0;pointer-events:none;z-index:1;isolation:isolate}
+#dims{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+body.taping #stage canvas{cursor:crosshair!important}
 .tag{background:var(--tag);color:var(--tag-ink);border:1px solid var(--line);border-radius:7px;padding:4px 9px 5px;
   box-shadow:0 4px 14px rgba(0,0,0,.12);text-align:center;white-space:nowrap;direction:rtl;line-height:1.2}
 .tag b{display:block;font-family:var(--f-display);font-weight:600;font-size:12.5px}
@@ -193,6 +195,15 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
       <p class="hint" id="walkHint">לחיצה על זווית מעבירה אליה. החצים מתחילים ללכת מהמקום שבו אתם עומדים.</p>
     </div>
     <section>
+      <h2>מידות וקנה מידה</h2>
+      <div class="chips" role="group" aria-label="מידות וקנה מידה">
+        <button class="chip" id="tDims" type="button" aria-pressed="false">קווי מידה</button>
+        <button class="chip" id="tTape" type="button" aria-pressed="false">סרט מדידה</button>
+        <button class="chip" id="tPeople" type="button" aria-pressed="false">דמויות 1.70–1.95</button>
+      </div>
+      <p class="hint" id="measHint">המידות בס״מ: מקיר לקיר בכל חדר, ומידות כל רהיט (רוחב × עומק · גובה). קרבו את המבט כדי לראות את הרהיטים. בהליכה מוצגות המידות של החדר שבו אתם עומדים.</p>
+    </section>
+    <section>
       <h2>תאורה לאורך היום</h2>
       <div class="chips" id="times" role="group" aria-label="שעה ביום"></div>
       <div class="clock"><output id="clockOut" for="clock">16:00</output><input id="clock" type="range" min="300" max="1410" step="5" value="960" aria-label="שעה"></div>
@@ -282,29 +293,40 @@ const WALLS = [
   W(390, 630, 911, 921),                             // en-suite 1.50 deep (was 1.79)
   W(390, 400, 921, 1071, [O(925, 995, 'door')]),     // en-suite door from the bedroom
   W(482, 504, 1049, 1071),         // en-suite: boxed-in soil stack between the toilet and the shower
-  // floor lobby (shared core), traced from the developer's floor plan at the same scale as the flat
+  // floor lobby (shared core), traced from the developer's floor plan at the same scale as the flat and checked
+  // against the dimensioned plan: lobby 2.05 wide and 7.90 long, passage 1.35, lift openings 1.30 / 1.50,
+  // trash room door 110/210, stair door 120/210, smoke door 120 wide
   W(630, 654, 1093, 1500, [], 'E'),                  // corridor outside the front door: west side, past the flat
   W(654, 813, 1475, 1500, [], 'all'),                // its south end: a neighbour's front door
-  W(790, 813, 922, 1475, [], 'all'),                 // its east side: trash room and stair doors
-  W(790, 1140, 717, 790, [], 'all'),                 // service cupboards on the north side
-  W(1140, 1167, 717, 803, [], 'all'),
+  W(790, 813, 922, 1475, [O(1199, 1319, 'door')], 'all'),   // its east side: trash room door and the stair door
+  W(790, 1140, 717, 787, [], 'all'),                 // service cupboards on the north side
+  W(1140, 1167, 717, 922, [O(800, 920, 'door')], 'all'),    // smoke door into the lift lobby
   W(813, 1143, 922, 990, [], 'all'),                 // service cupboards on the south side
   W(957, 965, 990, 1173, [], 'all'), W(1040, 1057, 990, 1173, [], 'all'),   // trash room | chute | compactor
   W(1143, 1167, 922, 1173, [], 'all'),
-  W(1167, 1963, 922, 950, [], 'all'),                // elevator wall: four landing doors
+  // lift wall: rough openings 1.30 (1.50 for the large car) x 2.35, a steel portal round each 90 (110) x 210 door
+  W(1167, 1957, 922, 950, [Object.assign(O(1207, 1335, 'lift', 0, 235), { c: [1227, 1317] }), Object.assign(O(1400, 1527, 'lift', 0, 235), { c: [1420, 1510] }),
+    Object.assign(O(1590, 1720, 'lift', 0, 235), { c: [1610, 1700] }), Object.assign(O(1757, 1907, 'lift', 0, 235), { c: [1777, 1887] })], 'lifts'),
   W(1360, 1370, 950, 1173, [], 'all'), W(1555, 1565, 950, 1173, [], 'all'), W(1745, 1755, 950, 1223, [], 'all'),   // between the shafts
   W(790, 1750, 1173, 1203, [], 'all'),               // behind the elevators, in front of the stairs
-  W(940, 1600, 1307, 1340, [], 'all'),               // scissor stair: wall between the two flights
-  W(933, 943, 1340, 1450, [], 'all'), W(1595, 1605, 1203, 1307, [], 'all'),
-  W(1727, 1750, 1203, 1450, [], 'all'),
+  W(940, 1600, 1318, 1335, [], 'all'),               // scissor stair: two flights 1.15 wide, a wall between them
+  W(933, 943, 1335, 1450, [], 'all'), W(1595, 1605, 1203, 1318, [], 'all'),
+  W(1727, 1750, 1203, 1450, [O(1335, 1425, 'door')], 'all'),   // second stair door
   W(790, 1750, 1450, 1477, [], 'all'), W(1483, 1750, 1477, 1557, [], 'all'),
-  W(1750, 1963, 1223, 1297, [], 'all'),              // cupboards around the second stair door
-  W(1750, 1963, 1443, 1557, [], 'all'),
-  W(1963, 1990, 717, 1297, [O(797, 917, 'door')], 'all'),   // smoke door to the east corridor (held open)
+  W(1750, 1957, 1223, 1282, [], 'all'),              // cupboards around the second stair door
+  W(1750, 1957, 1443, 1557, [], 'all'),
+  W(1957, 1984, 717, 1282, [O(792, 912, 'door')], 'all'),   // smoke door to the east corridor
   W(1679, 2150, 688, 717, [], 'all'),
   W(2130, 2150, 717, 1580, [], 'all'),               // east corridor: neighbours' front doors
-  W(1963, 2130, 1557, 1580, [], 'all'),
+  W(1957, 2130, 1557, 1580, [], 'all'),
+  // lift cars (inside, as drawn on the plan): three 1.35 x 1.40, one 1.50 x 2.10; a front return round the car door
+  ...[[1203, 1338, 1110, 1227, 1317], [1397, 1532, 1110, 1420, 1510], [1590, 1725, 1110, 1610, 1700], [1757, 1907, 1180, 1777, 1887]].flatMap(([a, b, e, c0, c1]) => [
+    W(a - 3, a, 962, e + 3, [], 'car'), W(b, b + 3, 962, e + 3, [], 'car'), W(a, b, e, e + 3, [], 'car'),
+    W(a, b, 962, 970, [O(c0, c1, 'car', 0, 210)], 'car')]),
 ];
+// lift cars: inside x0, x1, y0, y1, the landing door (clear) and the car height
+const LIFTS = [[1203, 1338, 970, 1110, 1227, 1317], [1397, 1532, 970, 1110, 1420, 1510], [1590, 1725, 970, 1110, 1610, 1700], [1757, 1907, 970, 1180, 1777, 1887]]
+  .map(([x0, x1, y0, y1, c0, c1], i) => ({ n: i + 1, x0, x1, y0, y1, c0, c1, h: 225 }));
 // closed / open = direction of the leaf from its hinge, in plan degrees (0 = east, 90 = south)
 const DOORS = [
   { name: 'דלת הכניסה', hinge: [636, 857], closed: -90, open: -180, w: 100, kind: 'entry', start: 0 },
@@ -316,6 +338,16 @@ const DOORS = [
   { name: 'חדר שינה 2', hinge: [1211, 489], closed: 0, open: -90, w: 76 },
   { name: 'ממ״ד', hinge: [1300, 681], closed: -90, open: -180, w: 76, h: 200, kind: 'steel' },
   { name: 'חדר ילדים 1', hinge: [505, 47], closed: 90, open: 0, w: 76, kind: 'flush' },
+  // floor lobby: fire doors (a leaf and a half, closers keep them shut) and the four lifts. `own`: they keep their own
+  // state when the flat's doors are opened for a walk; `grp`: leaves that open together; `sub`: the half leaf
+  { name: 'דלת אש · לובי המעליות', call: 'דלת האש', grp: 'fireW', hinge: [1169, 803], closed: 90, open: -88, w: 80, kind: 'fire', own: true },
+  { name: 'דלת אש · לובי המעליות', grp: 'fireW', sub: true, hinge: [1169, 917], closed: -90, open: 0, w: 34, kind: 'fire', own: true },
+  { name: 'דלת אש · מסדרון מזרחי', call: 'דלת האש', grp: 'fireE', hinge: [1955, 795], closed: 90, open: 255, w: 80, kind: 'fire', own: true },
+  { name: 'דלת אש · מסדרון מזרחי', grp: 'fireE', sub: true, hinge: [1955, 909], closed: -90, open: -180, w: 34, kind: 'fire', own: true },
+  { name: 'חדר מדרגות', call: 'דלת חדר המדרגות', grp: 'stairW', hinge: [815, 1202], closed: 90, open: 0, w: 80, kind: 'fire', own: true, bar: true },
+  { name: 'חדר מדרגות', grp: 'stairW', sub: true, hinge: [815, 1316], closed: -90, open: 0, w: 34, kind: 'fire', own: true, bar: true },
+  { name: 'חדר מדרגות', call: 'דלת חדר המדרגות', hinge: [1725, 1338], closed: 90, open: 180, w: 84, kind: 'fire', own: true, bar: true },
+  ...LIFTS.map(L => ({ name: `מעלית ${L.n}`, call: 'דלתות המעלית', kind: 'lift', own: true, lift: L, w: L.c1 - L.c0 })),
 ];
 // The size shown for a room is measured wall to wall from its first rect, or from `size` where the room
 // is L-shaped, so it can never drift from the walls again. noDims: halls, no size shown.
@@ -338,8 +370,9 @@ const ROOMS = [
     rects: [[30, 390, 766, 1071], [390, 484, 766, 782], [390, 499, 782, 911]] },
   { name: 'מקלחת', floor: 'tile', label: [520, 955], spawn: [482, 948, 90], rects: [[400, 630, 921, 1071]] },
   { name: 'לובי קומתי', noDims: true, common: true, floor: 'lobby', label: [1560, 822], spawn: [722, 1010, -90],
-    rects: [[654, 790, 717, 1475], [790, 1167, 790, 922], [1167, 1963, 717, 922], [1963, 1990, 797, 917],
-            [1990, 2130, 717, 1297], [1963, 2130, 1297, 1557], [1750, 1963, 1297, 1443]] },
+    rects: [[654, 790, 717, 1475], [790, 1167, 787, 922], [1167, 1957, 717, 922], [1957, 1984, 792, 912],
+            [1984, 2130, 717, 1282], [1957, 2130, 1282, 1557], [1750, 1957, 1282, 1443]] },
+  { name: 'חדר מדרגות', noDims: true, common: true, floor: 'lobby', label: [1270, 1262], spawn: [880, 1262, 0], rects: [[813, 1727, 1203, 1450]] },
   { name: 'מרפסת', floor: 'deck', label: [460, -110], spawn: [470, -40, -90], rects: [[24, 896, -205, 0]], outdoor: true },
 ];
 for (const r of ROOMS) { const [x0, x1, y0, y1] = r.size || r.rects[0]; r.dims = r.noDims ? '' : `${((x1 - x0) / 100).toFixed(2)} × ${((y1 - y0) / 100).toFixed(2)}`; }
@@ -539,8 +572,12 @@ Object.assign(M, {
   lobbyWall: lobbyLit(std(0xece8e1, 0.9), 0.24), lobbyStone: lobbyLit(std(0xd8cfbf, 0.32), 0.2), lobbyCeil: lobbyLit(std(0xf4f3ef, 0.95), 0.3),
   lobbyDoor: lobbyLit(std(0xdcd6cc, 0.6), 0.2), fireDoor: lobbyLit(std(0xb7bbb8, 0.45, 0.3), 0.1), inox: lobbyLit(std(0xc4c8ca, 0.3, 0.85), 0.06),
   lobbyLight: std(0xffffff, 0.5, 0, { emissive: 0xfff6e8, emissiveIntensity: 1.6 }),
+  fireFrame: lobbyLit(std(0x9ea3a2, 0.45, 0.4), 0.1),
+  carWall: lobbyLit(std(0xc3c6c4, 0.42, 0.55), 0.2), carFloor: lobbyLit(std(0x8a847b, 0.4), 0.14), carCeil: lobbyLit(std(0xf1f0ec, 0.7), 0.35),
+  carGlass: lobbyLit(std(0xa9b0b2, 0.16, 0.9), 0.1),   // smoked mirror: the cube map is the outdoors, so a clear one reads as a window
 });
-{ const L = M.lobbyWall, w = M.wall; var LOBBY_MATS = { all: [L, L, M.cap, L, L, L], E: [L, w, M.cap, w, w, w], S: [w, w, M.cap, w, L, w] }; }
+{ const L = M.lobbyWall, w = M.wall, C = M.carWall;
+  var LOBBY_MATS = { all: [L, L, M.cap, L, L, L], E: [L, w, M.cap, w, w, w], S: [w, w, M.cap, w, L, w], lifts: [L, L, M.cap, L, L, M.lobbyStone], car: [C, C, M.cap, C, C, C] }; }
 for (const m of Object.values(M).flat()) if (m.isMeshStandardMaterial && m.metalness < 0.3) m.envMapIntensity = 0.7;
 
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
@@ -640,22 +677,34 @@ function ldisc(g, cx, cz, r, y, mat, th = 1.5) { // a disc standing on the front
 const furn = new THREE.Group(); scene.add(furn);
 const obstacles = [];
 const FACE = { E: 0, S: 90, W: 180, N: -90 };
+// Sizes of the furniture, for the dimension overlay. A piece is listed when the function that builds it tags it
+// with a name (see `named`); its size is measured from what was built: w along the front, d deep, h high (cm).
+const FURN = [];
 function item(cx, cy, facing, build, solid = true, shrink = 2) {
   const g = new THREE.Group(); build(g);
+  const kind = g.userData.kind, lb = kind && new THREE.Box3().setFromObject(g);   // local box, before it is placed
   g.position.set((cx - OX) * S, 0, (cy - OY) * S);
   g.rotation.y = (90 - facing) * deg;
   furn.add(g);
+  g.updateMatrixWorld(true);
   if (solid) {
-    g.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(g);
     obstacles.push([b.min.x / S + OX + shrink, b.max.x / S + OX - shrink, b.min.z / S + OY + shrink, b.max.z / S + OY - shrink]);
+  }
+  if (kind) {
+    const c = lb.getCenter(new THREE.Vector3()).applyMatrix4(g.matrixWorld), sz = lb.getSize(new THREE.Vector3()).divideScalar(S);
+    g.userData.rec = { name: kind.name, x: c.x / S + OX, y: c.z / S + OY, w: sz.x, d: sz.z, h: kind.h ?? lb.max.y / S, round: kind.round, bbox: kind.bbox, bed: g.userData.bed };
+    FURN.push(g.userData.rec);
   }
   return g;
 }
 function rectItem(r, front, build, solid = true) {
-  const [x0, x1, y0, y1] = r, f = FACE[front], ns = f === 90 || f === -90;
-  return item((x0 + x1) / 2, (y0 + y1) / 2, f, g => build(g, ns ? x1 - x0 : y1 - y0, ns ? y1 - y0 : x1 - x0), solid);
+  const [x0, x1, y0, y1] = r, f = FACE[front], ns = f === 90 || f === -90, w = ns ? x1 - x0 : y1 - y0, d = ns ? y1 - y0 : x1 - x0;
+  const g = item((x0 + x1) / 2, (y0 + y1) / 2, f, g => build(g, w, d), solid), rec = g.userData.rec;
+  if (rec && !rec.bbox) Object.assign(rec, { w, d, x: (x0 + x1) / 2, y: (y0 + y1) / 2 });   // the carcass, not the handles
+  return g;
 }
+const named = (fn, name, o = {}) => function (g, ...a) { if (!g.userData.kind) g.userData.kind = { name, ...o }; return fn(g, ...a); };
 
 /* ------------------------------------------------------------------ */
 /* Floors, slab, ceiling                                               */
@@ -717,9 +766,12 @@ function fill(w, o, capH, P) {
     for (let s = a0 + 7; s < a1 - 5; s += 8) R(s, s + 2.5, t0 + 1, t0 + 9, 0, t, M.louver);
     if (t <= capH) R(a0, a1, t0, t0 + 10, t - 5, t, M.louver);
   } else if (o.kind === 'door') {
-    const cm = w === WALLS[3] ? M.alu : M.casing;
+    const cm = w === WALLS[3] ? M.alu : w.lobby === 'all' ? M.fireFrame : M.casing;
     R(a0, a0 + 3, t0 - 1.5, t1 + 1.5, 0, t, cm); R(a1 - 3, a1, t0 - 1.5, t1 + 1.5, 0, t, cm);
     if (t + 6 <= capH) R(a0, a1, t0 - 1.5, t1 + 1.5, t, t + 6, cm);
+  } else if (o.kind === 'lift') {   // steel portal: jambs and head fill the rough opening down to the clear door
+    const [c0, c1] = o.c;
+    R(a0, c0, t0 - 1, t1, 0, t, M.inox); R(c1, a1, t0 - 1, t1, 0, t, M.inox); R(c0, c1, t0 - 1, t1, 210, t, M.inox);
   }
 }
 /* Draw calls: a phone spends most of each frame issuing them, one per part (and one per face of a wall,
@@ -791,9 +843,11 @@ function buildWalls(capH) {
   }
   mergeStatic(wallGroup);
 }
+const SIGHT = [];   // full-height wall parts, for hiding measure labels behind walls
 for (const w of WALLS) {
-  pieces(w, H, (x0, x1, y0, y1, z0) => { if (z0 === 0) obstacles.push([x0, x1, y0, y1]); });
+  pieces(w, H, (x0, x1, y0, y1, z0, z1) => { if (z0 === 0) { obstacles.push([x0, x1, y0, y1]); if (z1 > 200 && w.lobby !== 'car') SIGHT.push([x0, x1, y0, y1]); } });
   for (const o of w.open) if (o.kind === 'louver') obstacles.push([o.a0, o.a1, w.y0, w.y1]);
+  for (const o of w.open) if (o.kind === 'lift') obstacles.push([o.a0, o.c[0], w.y0, w.y1], [o.c[1], o.a1, w.y0, w.y1]);
 }
 
 /* balcony parapet with glass railing */
@@ -810,20 +864,41 @@ for (const [x0, x1, y0, y1] of [[0, 920, -229, -205], [0, 24, -205, 0], [896, 92
 /* ------------------------------------------------------------------ */
 const doorGroup = new THREE.Group(); scene.add(doorGroup);
 const doorMeshes = [];
+// lift doors: two centre-opening panels on the landing (in the shaft, behind the portal) and two on the car
+function buildLift(d) {
+  const L = d.lift, cx = (L.c0 + L.c1) / 2, pw = (L.c1 - L.c0) / 2 + 2;
+  d.leaves = []; d.parts = [];
+  for (const [y0, y1] of [[950.5, 952.5], [957.5, 959.5]]) for (const s of [-1, 1]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(pw * S, 1, (y1 - y0) * S), M.inox);
+    p.position.set((cx + s * pw / 2 - OX) * S, 0, ((y0 + y1) / 2 - OY) * S); p.castShadow = p.receiveShadow = true;
+    p.userData.door = d; doorMeshes.push(p); doorGroup.add(p);
+    d.leaves.push(p); d.parts.push({ p, x: p.position.x, s });
+  }
+  d.t = d.target = 0;
+  d.rect = [L.c0, L.c1, 922, 962]; d.mid = [cx, 930];
+}
 for (const d of DOORS) {
   d.h = d.h || 210;
-  const th = d.kind === 'steel' ? 6 : 4;
-  const mat = d.kind === 'entry' ? M.leafEntry : d.kind === 'steel' ? M.steel : d.kind === 'flush' || d.kind === 'pocket' ? M.wall : M.leaf;
+  if (d.kind === 'lift') { buildLift(d); continue; }
+  const fire = d.kind === 'fire', th = d.kind === 'steel' ? 6 : fire ? 5 : 4;
+  const mat = d.kind === 'entry' ? M.leafEntry : d.kind === 'steel' ? M.steel : fire ? M.fireDoor : d.kind === 'flush' || d.kind === 'pocket' ? M.wall : M.leaf;
   const g = new THREE.Group(); g.position.set((d.hinge[0] - OX) * S, 0, (d.hinge[1] - OY) * S);
   const leaf = new THREE.Mesh(new THREE.BoxGeometry(d.w * S, 1, th * S), mat);
   leaf.position.x = d.w / 2 * S; leaf.castShadow = leaf.receiveShadow = true; g.add(leaf);
-  for (const side of [-1, 1]) {
+  if (fire) {   // panic bar on the side you push from (stairs), pull handles otherwise; the half leaf has none
+    const push = d.open > d.closed ? -1 : 1;
+    for (const side of d.sub ? [] : [-1, 1]) {
+      const bar = d.bar && side === push, z = side * (th / 2 + 3) * S;
+      const h1 = new THREE.Mesh(bar ? new THREE.BoxGeometry((d.w - 22) * S, 4 * S, 3 * S) : new THREE.BoxGeometry(2.4 * S, 40 * S, 2.4 * S), M.inox);
+      h1.position.set((bar ? d.w / 2 + 4 : d.w - 9) * S, (bar ? 100 : 105) * S, z); g.add(h1);
+    }
+  } else for (const side of [-1, 1]) {
     const pocket = d.kind === 'pocket';   // a pocket door has a flush pull, nothing that would catch the jamb
     const h1 = new THREE.Mesh(pocket ? new THREE.BoxGeometry(2.4 * S, 16 * S, .5 * S) : new THREE.BoxGeometry(12 * S, 2 * S, 2 * S), M.chrome);
     h1.position.set((pocket ? 4 : d.w - 9) * S, 102 * S, side * (th / 2 + (pocket ? .2 : 2.5)) * S); g.add(h1);
   }
   leaf.userData.door = d; doorMeshes.push(leaf);
-  d.g = g; d.base = g.position.clone(); d.leaf = leaf; d.t = d.start ?? 1; d.target = d.t;
+  d.g = g; d.base = g.position.clone(); d.leaf = leaf; d.leaves = [leaf]; d.t = d.start ?? (d.own ? 0 : 1); d.target = d.t;
   const c = Math.round(Math.cos(d.closed * deg)), s = Math.round(Math.sin(d.closed * deg));
   const ex = d.hinge[0] + c * d.w, ey = d.hinge[1] + s * d.w;
   d.rect = [Math.min(d.hinge[0], ex) - 3, Math.max(d.hinge[0], ex) + 3, Math.min(d.hinge[1], ey) - 3, Math.max(d.hinge[1], ey) + 3];
@@ -832,6 +907,11 @@ for (const d of DOORS) {
 }
 const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 function poseDoor(d) {
+  if (d.kind === 'lift') {     // the car door leads, the landing door follows a moment later
+    const half = (d.lift.c1 - d.lift.c0) / 2 + 1;
+    d.parts.forEach(({ p, x, s }, i) => { const k = i < 2 ? ease(Math.max(0, d.t * 1.15 - .15)) : ease(Math.min(1, d.t * 1.15)); p.position.x = x + s * half * k * S; });
+    return;
+  }
   if (d.kind === 'pocket') {   // a few cm stay out of the wall as a pull
     const k = (d.w - 4) * ease(d.t) * S;
     d.g.rotation.y = -d.closed * deg; d.g.position.set(d.base.x + Math.cos(d.closed * deg) * k, 0, d.base.z + Math.sin(d.closed * deg) * k);
@@ -839,7 +919,7 @@ function poseDoor(d) {
   }
   d.g.rotation.y = -(d.closed + (d.open - d.closed) * ease(d.t)) * deg;
 }
-function doorHeights(cap) { for (const d of DOORS) { const h = Math.min(d.h, cap); d.leaf.scale.y = h * S; d.leaf.position.y = h / 2 * S; } }
+function doorHeights(cap) { for (const d of DOORS) { const h = Math.min(d.h, cap); for (const l of d.leaves) { l.scale.y = h * S; l.position.y = h / 2 * S; } } }
 DOORS.forEach(poseDoor);
 
 /* ------------------------------------------------------------------ */
@@ -1011,6 +1091,7 @@ function mirror(x0, x1, y0, y1, z0, z1) { wbox(furn, x0, x1, y0, y1, z0, z1, M.m
 function pendant(cx, cy, z = 168) { wcyl(furn, cx, cy, .4, .4, z + 16, H, M.black, { hang: true, seg: 6, cast: false }); wcyl(furn, cx, cy, 5, 19, z, z + 16, M.shade, { hang: true }); }
 function rug(x0, x1, y0, y1, m) { wbox(furn, x0, x1, y0, y1, 0, 1.2, m, { cast: false }); }
 function showerTray(x0, x1, y0, y1, glass, head) {
+  FURN.push({ name: 'מקלחון', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0, h: 200 });
   wbox(furn, x0, x1, y0, y1, 0, 4, M.porcelain, { cast: false });
   for (const g of glass) { wbox(furn, g[0], g[1], g[2], g[3], 4, 200, M.glass, { cast: false }); obstacles.push(g); }
   wcyl(furn, head[0], head[1], 11, 11, 206, 208, M.chrome, { hang: true });
@@ -1649,6 +1730,15 @@ if (FIX.soft) {
   gamingDesk = gamingDeskSoft; gamingChair = gamingChairSoft;
   for (const [x, y] of [[631, 175], [892, 175], [1348, 190], [1485, 545], [210, 935]]) ceilingDrum(x, y);
 }
+// names for the dimension overlay; h: the height of the piece itself where a lamp or a screen stands on it
+bed = named(bed, 'מיטה', { bbox: true }); bunkBed = named(bunkBed, 'מיטת קומתיים', { bbox: true }); wardrobe = named(wardrobe, 'ארון');
+desk = named(desk, 'שולחן כתיבה', { h: 75 }); gamingDesk = named(gamingDesk, 'שולחן מחשב', { h: 76 }); nightstand = named(nightstand, 'שידה', { h: 50 });
+tvUnit = named(tvUnit, 'מזנון טלוויזיה', { h: 48 }); roundTable = named(roundTable, 'שולחן אוכל', { h: 75, round: true }); pouf = named(pouf, 'פוף', { round: true });
+coffeeTableSoft = named(coffeeTableSoft, 'שולחן סלון', { h: 40, round: true }); hallCloset = named(hallCloset, 'ארון כניסה');
+vanity = named(vanity, 'ארון כיור', { h: 86 }); tub = named(tub, 'אמבטיה', { h: 56 }); washer = named(washer, 'מכונת כביסה');
+table = named(table, 'שולחן'); planter = named(planter, 'אדנית', { h: 46 });
+sofaSlim = named(sofaSlim, 'ספה'); sideTableSlim = named(sideTableSlim, 'שולחן צד', { h: 45, round: true });
+const furnRect = (name, [x0, x1, y0, y1], h, o = {}) => FURN.push({ name, x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0, h, ...o });
 
 /* ------------------------------------------------------------------ */
 /* Furnishing, room by room                                            */
@@ -1658,6 +1748,7 @@ if (FIX.soft) {
 rug(120, 410, 110, 365, M.rug1);
 rectItem([34, 199, 75, 165], 'E', (g, w, d) => sofa(g, w, d, { armNeg: false, throwOn: FIX.soft }));   // chaise 90 x 165
 rectItem([34, 134, 165, 375], 'E', (g, w, d) => sofa(g, w, d, { armPos: false, pillows: true }));
+furnRect('ספה פינתית', [34, 134, 75, 375], 86, { txt: '300 × 100 · שזלונג 165 · ג׳ 86', y: 230, x: 110 });
 if (FIX.soft) item(222, 272, 0, g => coffeeTableSoft(g, 125, 75));
 else rectItem([185, 260, 210, 335], 'E', (g, w, d) => { table(g, w, d, 40, M.walnut, M.walnut); lbox(g, -12, 12, -8, 10, 40, 44, M.books[1]); lcyl(g, 18, -16, 6, 5, 40, 58, M.pot); });
 item(312, 218, 0, pouf); item(312, 300, 0, pouf);
@@ -1710,6 +1801,8 @@ ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
   wbox(P, 188, 262, 528, 570, 89.8, 90.2, M.sinkDark, { cast: false });
   wcyl(P, 225, 521, 1.6, 1.6, 90, 124, M.chrome, { seg: 10 }); wbox(P, 223.5, 226.5, 521, 542, 121, 124, M.chrome);
   obstacles.push([100, 350, 480, 580]);
+  furnRect('עמודת תנור', [30, 90, 692, 756], 226); furnRect('משטח עבודה', [90, 393, 690, 756], 90);
+  furnRect('מקרר', [393, 484, 670, 756], 226); furnRect('אי מטבח', [100, 350, 480, 580], 90);
   for (const x of [133, 194, 256, 317]) item(x, FIX.scale ? 460 : 455, 90, stool, false);
   for (const x of [150, 225, 300]) glassPendant(x, 530, 150);
   item(360, 725, 0, g => { lcyl(g, 0, 0, 10, 10, 90, 92, M.ceramic); lcyl(g, 0, 0, 7, 6, 92, 104, M.cushion2); }, false);
@@ -1798,6 +1891,7 @@ rectItem([306, 348, 1031, 1066], 'N', nightstand);
 rectItem([304, 484, 766, 806], 'S', (g, w, d) => wardrobe(g, w, d, 240, false));
 // 55" TV on the wall over a slim floating console (30 cm deep: 67 cm stay free at the foot of the bed)
 rectItem([135, 285, 766, 796], 'S', (g, w, d) => {
+  g.userData.kind = { name: 'קונסולה תלויה', h: 54 };
   rbox(g, -w / 2, w / 2, -d / 2, d / 2, 34, 52, 1, M.cabinet, { seg: 2 });
   rbox(g, -w / 2 - .5, w / 2 + .5, -d / 2, d / 2 + .5, 52, 54.5, .8, M.oakFine, { seg: 2 });
   for (const x of [-w / 6, w / 6]) lbox(g, x - .3, x + .3, d / 2, d / 2 + .3, 35, 51, M.groove, { cast: false });
@@ -1860,6 +1954,89 @@ rectItem([360, 560, -203, -176], 'S', planter);
 item(860, -170, 0, g => plant(g, true));
 
 /* ------------------------------------------------------------------ */
+/* Scale figures: people 1.70 to 1.95 m tall, built to real body        */
+/* proportions (shoulders at 0.82 of the height, crotch at 0.47, hands  */
+/* reaching to 0.38), plain and matte like the figures in an architect's */
+/* model. Shown with the "figures" switch.                              */
+/* ------------------------------------------------------------------ */
+const people = new THREE.Group(); scene.add(people);
+M.figure = std(0xcfc8bc, 0.9);
+function figure(h, female, pose = {}) {
+  const k = h / (female ? 170 : 175) * S, g = new THREE.Group(), up = new THREE.Vector3(0, 1, 0);
+  const V = (x, y, z) => new THREE.Vector3(x * k, y * k, z * k);
+  const add = (geo, pos, q, sc) => { const m = new THREE.Mesh(geo, M.figure); m.position.copy(pos); if (q) m.quaternion.copy(q); if (sc) m.scale.copy(sc); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const limb = (a, b, prof) => {   // swept from a to b, radius along it from prof [[t, r]], rounded ends
+    const A = V(...a), B = V(...b), L = A.distanceTo(B), r0 = prof[0][1] * k, r1 = prof.at(-1)[1] * k, pts = [];
+    for (let i = 0; i <= 5; i++) { const t = i / 10 * Math.PI; pts.push(new THREE.Vector2(Math.sin(t) * r0, -Math.cos(t) * r0)); }
+    for (const [t, r] of prof.slice(1, -1)) pts.push(new THREE.Vector2(r * k, t * L));
+    for (let i = 5; i >= 0; i--) { const t = i / 10 * Math.PI; pts.push(new THREE.Vector2(Math.sin(t) * r1, L + Math.cos(t) * r1)); }
+    add(new THREE.LatheGeometry(pts, 20), A, new THREE.Quaternion().setFromUnitVectors(up, B.clone().sub(A).normalize()));
+  };
+  const ell = (c, rx, ry, rz) => add(new THREE.SphereGeometry(1, 24, 14), V(...c), null, new THREE.Vector3(rx * k, ry * k, rz * k));
+  const loft = (levels, p = 2.6, n = 32) => {   // torso: rounded-rectangle sections [height, half width, half depth, forward]
+    const pos = [], idx = [], ring = ([y, hw, hd, oz]) => { for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      pos.push(Math.sign(c) * Math.abs(c) ** (2 / p) * hw * k, y * k, (oz + Math.sign(s) * Math.abs(s) ** (2 / p) * hd) * k); } };
+    levels.forEach(ring);
+    const bot = levels.length * n, lt = levels.at(-1); pos.push(0, (levels[0][0] - 1.5) * k, levels[0][3] * k, 0, (lt[0] + 1) * k, lt[3] * k);
+    for (let j = 0; j < levels.length - 1; j++) for (let i = 0; i < n; i++) { const a = j * n + i, b = j * n + (i + 1) % n; idx.push(a, a + n, b, b, a + n, b + n); }
+    for (let i = 0, o = (levels.length - 1) * n; i < n; i++) idx.push(bot, i, (i + 1) % n, bot + 1, o + (i + 1) % n, o + i);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx);
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); geo.computeVertexNormals();
+    add(geo, new THREE.Vector3());
+  };
+  const head = (chin, ht, wx, dz, yaw = 0) => {   // an egg, fuller at the crown
+    const q = ht / 23, pts = [[0, 0], [3.2, 1.2], [5.6, 3.5], [7.2, 7], [8.3, 11], [8.6, 14.5], [8.1, 18], [6.2, 21], [3.3, 22.6], [0, 23]].map(([r, y]) => new THREE.Vector2(r * q * k, y * q * k));
+    add(new THREE.LatheGeometry(pts, 28), V(0, chin, 1), new THREE.Quaternion().setFromAxisAngle(up, yaw * deg), new THREE.Vector3(wx, 1, dz));
+  };
+  const st = pose.step || 0, sw = pose.swing || 0;
+  if (!female) {
+    for (const s of [-1, 1]) {
+      const f = s * st / 2;
+      limb([s * 9.5, 89, 0], [s * 9.6, 49, 1.2 + f * .5], [[0, 8.8], [.35, 7.8], [.75, 6.1], [1, 5.2]]);
+      limb([s * 9.6, 49, 1.2 + f * .5], [s * 9, 8.5, f], [[0, 5.1], [.22, 6], [.6, 4.5], [1, 3.4]]);
+      add(roundedBoxGeo(9.5 * k / S, 7 * k / S, 25.5 * k / S, 3 * k / S), V(s * 9, 3.5, 6.5 + f));
+      limb([s * 17.5, 141.5, -.6], [s * (21.5 + sw), 110, -2.5], [[0, 5.1], [.4, 4.4], [1, 3.8]]);
+      limb([s * (21.5 + sw), 110, -2.5], [s * (21 + sw * 1.6), 84.5, 2.2], [[0, 3.8], [.25, 4.1], [1, 2.7]]);
+      ell([s * (20.8 + sw * 1.8), 76, 2.8], 1.7, 9, 4.4);
+    }
+    loft([[79, 8, 6.5, -.5], [85, 16, 10.5, -1], [92, 17.5, 11.5, -1.5], [100, 16.3, 10.6, -.6], [108, 14.6, 10, 0], [116, 15.3, 11, .6], [124, 16.4, 12, 1.3],
+          [132, 16.6, 12, 1.1], [139, 16.9, 11, .3], [144, 16.6, 9.4, -.5], [148, 11, 7.4, -.8], [150.5, 6.2, 5.8, -.5]]);
+    limb([0, 149, -.6], [0, 157.5, .4], [[0, 5.7], [1, 5.3]]);
+    head(152, 23, .88, 1.12, pose.look);
+  } else {
+    for (const s of [-1, 1]) {
+      const f = s * st / 2;
+      limb([s * 9, 86, 0], [s * 8.3, 47.5, 1.2 + f * .5], [[0, 8.9], [.35, 7.7], [.75, 5.8], [1, 4.9]]);
+      limb([s * 8.3, 47.5, 1.2 + f * .5], [s * 7.6, 8, f], [[0, 4.8], [.22, 5.6], [.6, 4.1], [1, 3.1]]);
+      add(roundedBoxGeo(8.5 * k / S, 6.5 * k / S, 23.5 * k / S, 2.8 * k / S), V(s * 7.6, 3.2, 6 + f));
+      limb([s * 15.8, 135.5, -.6], [s * (19.6 + sw), 106, -2.5], [[0, 4.6], [.4, 3.9], [1, 3.4]]);
+      limb([s * (19.6 + sw), 106, -2.5], [s * (19.2 + sw * 1.6), 82, 2], [[0, 3.4], [.25, 3.6], [1, 2.4]]);
+      ell([s * (19 + sw * 1.8), 74.5, 2.6], 1.5, 8.4, 4);
+    }
+    loft([[76, 8, 6.5, -.5], [82, 16.5, 11, -1.5], [89, 18.2, 12, -2], [96, 16.6, 10.8, -1], [103, 13.2, 9.4, 0], [110, 13.6, 9.8, .5], [117, 14.8, 12.4, 2],
+          [123, 15, 11.2, 1.2], [130, 15.2, 9.8, 0], [135, 15, 8.6, -.5], [139.5, 9.6, 6.8, -.8], [142, 5.5, 5.3, -.5]]);
+    limb([0, 141, -.5], [0, 149.5, .3], [[0, 5], [1, 4.7]]);
+    head(148, 22, .85, 1.08, pose.look);
+    ell([0, 162.5, -10], 4.6, 4.4, 4.4);   // hair in a bun
+  }
+  return g;
+}
+// where they stand: kitchen, living room, balcony, parents' bedroom, kids' room 2, and waiting for a lift
+const PEOPLE = [
+  { h: 175, f: true, x: 250, y: 638, face: -90, pose: { step: 6, look: 15 } },
+  { h: 185, f: false, x: 290, y: 400, face: 180, pose: { swing: 1.5 } },
+  { h: 170, f: true, x: 820, y: -105, face: -90, pose: { look: -10 } },
+  { h: 190, f: false, x: 350, y: 900, face: 180, pose: { step: 8 } },
+  { h: 180, f: false, x: 805, y: 205, face: -120, pose: { look: 10 } },
+  { h: 195, f: false, x: 1505, y: 860, face: 90, pose: { swing: 1 } },
+];
+for (const p of PEOPLE) {
+  const g = figure(p.h, p.f, p.pose);
+  g.position.set((p.x - OX) * S, 0, (p.y - OY) * S); g.rotation.y = (90 - p.face) * deg; people.add(g);
+}
+people.visible = true; mergeStatic(people); people.visible = params.has('people');
+
+/* ------------------------------------------------------------------ */
 /* Floor lobby: the shared core outside the front door, traced from the */
 /* developer's plan of floors 22-26 (walls are in WALLS)               */
 /* ------------------------------------------------------------------ */
@@ -1892,41 +2069,44 @@ item(860, -170, 0, g => plant(g, true));
                         [1270, 820], [1465, 820], [1655, 820], [1840, 820], [2060, 790], [2060, 960], [2060, 1130], [2060, 1300], [2060, 1470], [1860, 1370]])
     wcyl(furn, x, y, 7, 7, H - .6, H, M.lobbyLight, { cast: false, hang: true });
   for (const r of [[813, 957, 990, 1173], [965, 1040, 990, 1173], [1057, 1143, 990, 1173]]) floorRect(r, 'concrete', 0.3);
-  lobbyLit(floorRect([813, 1727, 1203, 1450], 'lobby', 0.3).material, 0.24);        // stair landings
-  for (const r of [[1167, 1360, 950, 1173], [1370, 1555, 950, 1173], [1565, 1745, 950, 1173], [1755, 1963, 950, 1223]])
-    wbox(furn, ...r, 0, 1, M.black, { cast: false });                               // elevator shafts
+  for (const r of [[1167, 1360, 950, 1173], [1370, 1555, 950, 1173], [1565, 1745, 950, 1173], [1755, 1957, 950, 1223]])
+    wbox(furn, ...r, -1, .2, M.black, { cast: false });                             // elevator shafts
   wcyl(furn, 1002, 1082, 30, 30, 0, H, M.concrete);                                 // trash chute
   for (let i = 0; i < 15; i++) {   // scissor stair: a flight up from each landing (the view from above shows the steps below the cut)
     const top = 17.6 * (i + 1), z0 = Math.max(0, top - 22);
-    wbox(furn, 943 + 28 * i, 943 + 28 * (i + 1), 1205, 1305, z0, top, M.lobbyStone);
-    wbox(furn, 1595 - 28 * (i + 1), 1595 - 28 * i, 1342, 1448, z0, top, M.lobbyStone);
+    wbox(furn, 943 + 28 * i, 943 + 28 * (i + 1), 1203, 1318, z0, top, M.lobbyStone);
+    wbox(furn, 1595 - 28 * (i + 1), 1595 - 28 * i, 1335, 1450, z0, top, M.lobbyStone);
+  }
+  obstacles.push([943, 1363, 1203, 1318], [1175, 1595, 1335, 1450]);
+
+  // lift wall (stone face): above each steel portal a floor display, call buttons between the doors
+  for (const [a, b] of [[1207, 1335], [1400, 1527], [1590, 1720], [1757, 1907]]) wbox(furn, (a + b) / 2 - 14, (a + b) / 2 + 14, 920.6, 922, 241, 252, floorShow, { cast: false });
+  for (const x of [1368, 1558, 1739]) {
+    wbox(furn, x - 5, x + 5, 920.6, 922, 100, 128, M.inox, { cast: false });
+    for (const z of [105, 117]) wbox(furn, x - 1.6, x + 1.6, 920, 920.6, z, z + 3.2, M.lobbyLight, { cast: false });
+  }
+  // the cars: steel walls, a smoked mirror and a handrail on the back wall, grey stone floor, a lit ceiling, the button panel
+  for (const L of LIFTS) {
+    wbox(furn, L.c0, L.c1, 921, 958, 0, .8, M.inox, { cast: false });                // landing and car sills
+    wbox(furn, L.x0, L.x1, 958, L.y1, 0, .8, M.carFloor, { cast: false });
+    wbox(furn, L.x0, L.x1, 962, L.y1, L.h, L.h + 4, M.carCeil);
+    wbox(furn, L.x0 + 20, L.x1 - 20, L.y0 + 20, L.y1 - 20, L.h - .5, L.h, M.lobbyLight, { cast: false });
+    wbox(furn, L.x0 + 12, L.x1 - 12, L.y1 - .6, L.y1, 95, 215, M.carGlass, { cast: false });
+    wbox(furn, L.x0 + 8, L.x1 - 8, L.y1 - 6, L.y1 - 3.5, 89, 91.5, M.inox);
+    for (const x of [L.x0 + 8, L.x1 - 8]) wbox(furn, x - 1, x + 1, L.y1 - 6, L.y1, 89, 91.5, M.inox);
+    const px = L.c1 + 3, pw = Math.min(14, L.x1 - L.c1 - 6);                        // button panel on the front return
+    wbox(furn, px, px + pw, 970, 970.8, 85, 150, M.inox, { cast: false });
+    wbox(furn, px + 2, px + pw - 2, 970.8, 971, 136, 146, floorShow, { cast: false });
+    for (let r = 0; r < 14; r++) for (let c = 0; c < 2; c++) wbox(furn, px + pw / 2 + (c ? 1.6 : -3.4), px + pw / 2 + (c ? 3.4 : -1.6), 970.8, 971.2, 90 + r * 3.2, 91.8 + r * 3.2, M.lobbyLight, { cast: false });
   }
 
-  // elevator wall: stone cladding, four landing doors with a floor display, call buttons between them
-  wbox(furn, 1167, 1963, 918, 922, 0, H, M.lobbyStone);
-  for (const [a, b] of [[1227, 1317], [1420, 1510], [1610, 1700], [1777, 1887]]) {
-    wbox(furn, a - 6, a, 915, 918, 0, 218, M.inox); wbox(furn, b, b + 6, 915, 918, 0, 218, M.inox); wbox(furn, a - 6, b + 6, 915, 918, 212, 218, M.inox);
-    wbox(furn, a, (a + b) / 2 - .4, 916.5, 918, 0, 212, M.inox); wbox(furn, (a + b) / 2 + .4, b, 916.5, 918, 0, 212, M.inox);
-    wbox(furn, a - 6, b + 6, 905, 918, 0, .6, M.inox, { cast: false });              // sill
-    wbox(furn, (a + b) / 2 - 14, (a + b) / 2 + 14, 916, 918, 226, 237, floorShow, { cast: false });
-  }
-  for (const x of [1368, 1738]) {
-    wbox(furn, x - 5, x + 5, 916.6, 918, 100, 128, M.inox, { cast: false });
-    for (const z of [105, 117]) wbox(furn, x - 1.6, x + 1.6, 916, 916.6, z, z + 3.2, M.lobbyLight, { cast: false });
-  }
-
-  // doors drawn on the walls: service cupboards, trash room, stairs, neighbours
+  // doors drawn on the walls: service cupboards, the trash room (110 wide); exit signs over the stair doors
   const leaf = (x0, x1, y0, y1, h, mat) => wbox(furn, x0, x1, y0, y1, 0, h, mat, { cast: false });
-  for (const [a, b] of [[795, 880], [885, 970], [975, 1032], [1037, 1135]]) leaf(a, b, 790, 791.5, 240, M.lobbyDoor);   // north cupboards
+  for (const [a, b] of [[795, 880], [885, 970], [975, 1032], [1037, 1135]]) leaf(a, b, 787, 788.5, 240, M.lobbyDoor);   // north cupboards
   for (const [a, b] of [[818, 885], [890, 957], [962, 1058], [1063, 1138]]) leaf(a, b, 920.5, 922, 220, M.lobbyDoor);  // south cupboards
-  for (const [a, b] of [[1758, 1855], [1862, 1958]]) { leaf(a, b, 1297, 1298.5, 220, M.lobbyDoor); leaf(a, b, 1441.5, 1443, 220, M.lobbyDoor); }
-  leaf(788.5, 790, 1045, 1125, 210, M.lobbyDoor);                                    // trash room
-  for (const [x0, x1, y0, y1, sx, sy] of [[788.5, 790, 1215, 1305, 787.5, 1260], [1750, 1751.5, 1330, 1420, 1752.5, 1375]]) {   // stair doors
-    leaf(x0, x1, y0, y1, 212, M.fireDoor);
-    const bx = x0 < 900 ? x0 - 1.5 : x1;                                             // push bar
-    wbox(furn, bx, bx + 1.5, y0 + 8, y1 - 8, 100, 104, M.inox, { cast: false });
-    wbox(furn, sx - 1, sx + 1, sy - 17, sy + 17, 224, 236, exitSign, { cast: false });
-  }
+  for (const [a, b] of [[1758, 1852], [1858, 1952]]) { leaf(a, b, 1282, 1283.5, 220, M.lobbyDoor); leaf(a, b, 1441.5, 1443, 220, M.lobbyDoor); }
+  leaf(788.5, 790, 1052, 1106.6, 210, M.lobbyDoor); leaf(788.5, 790, 1107.4, 1162, 210, M.lobbyDoor);   // trash room
+  for (const [sx, sy] of [[787.5, 1259], [1752.5, 1380]]) wbox(furn, sx - 1, sx + 1, sy - 17, sy + 17, 224, 236, exitSign, { cast: false });
   for (const [x0, x1, y0, y1] of [[675, 775, 1473.5, 1475], [2128.5, 2130, 755, 855], [2128.5, 2130, 1445, 1545]]) {   // neighbours' front doors
     const ns = x1 - x0 > y1 - y0;
     wbox(furn, ns ? x0 - 5 : x0, ns ? x1 + 5 : x1, ns ? y0 : y0 - 5, ns ? y1 : y1 + 5, 0, 220, M.alu, { cast: false });
@@ -1939,7 +2119,7 @@ item(860, -170, 0, g => plant(g, true));
 /* Full-height walls, ceiling slab, doors                              */
 /* ------------------------------------------------------------------ */
 buildWalls(H); doorHeights(H);
-for (const d of DOORS) { d.t = d.target = d.name === 'דלת הכניסה' || d.name === 'חדר ילדים 1' ? 0 : 1; poseDoor(d); }
+for (const d of DOORS) { d.t = d.target = d.own || d.name === 'דלת הכניסה' || d.name === 'חדר ילדים 1' ? 0 : 1; poseDoor(d); }
 
 /* ------------------------------------------------------------------ */
 /* Daylight: sun, sky fill, environment                                */
@@ -2026,6 +2206,7 @@ if (FIX.light) {
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array); g.dispose();
   };
   for (const w of WALLS) {
+    if (w.lobby === 'car') continue;
     const horiz = (w.x1 - w.x0) >= (w.y1 - w.y0);
     pieces(w, H, (x0, x1, y0, y1, z0) => {
       if (z0 !== 0) return;
@@ -2428,7 +2609,9 @@ function setTourCamera(t) {
   const [x, y, z, yaw, pitch, fov] = tourPose(t);
   Object.assign(cam, { x, y, z: z + (reduceMotion ? 0 : Math.sin(t * 1.7) * 0.6), yaw, pitch, fov });
 }
-function openAllDoors(v) { for (const d of DOORS) if (d.name !== 'דלת הכניסה') d.target = v ? 1 : (d.name === 'חדר ילדים 1' ? 0 : 1); }
+function openAllDoors(v) { for (const d of DOORS) if (d.name !== 'דלת הכניסה' && !d.own) d.target = v ? 1 : (d.name === 'חדר ילדים 1' ? 0 : 1); }
+const doorSet = d => d.grp ? DOORS.filter(e => e.grp === d.grp) : [d];   // leaves that open and close together
+function setDoor(d, open) { for (const e of doorSet(d)) e.target = open ? 1 : 0; }
 function snapDoors() { for (const d of DOORS) { d.t = d.target; poseDoor(d); } shadowsDirty(); }
 
 /* ------------------------------------------------------------------ */
@@ -2565,7 +2748,7 @@ cv.addEventListener('pointermove', e => {
 const endDrag = e => { if (drag && drag.id === e.pointerId) drag = null; };
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 cv.addEventListener('wheel', e => { if (tour || mode !== 'walk') return; e.preventDefault(); cam.fov = Math.max(30, Math.min(80, cam.fov + Math.sign(e.deltaY) * 2)); }, { passive: false });
-cv.addEventListener('dblclick', () => { if (!tour && mode === 'walk') { stopWalking(); flyToShot(state.shot); } });
+cv.addEventListener('dblclick', () => { if (!tour && mode === 'walk' && !MEAS.tape) { stopWalking(); flyToShot(state.shot); } });
 addEventListener('keydown', e => {
   if (e.target.tagName === 'INPUT') return;
   if (e.key === 'Escape' && tour) stopTour();
@@ -2584,6 +2767,7 @@ function circleRect(px, py, r, [x0, x1, y0, y1]) { const cx = Math.max(x0, Math.
 function blocked(px, py) {
   for (const r of obstacles) if (circleRect(px, py, RAD, r)) return true;
   for (const d of DOORS) if (d.t < 0.6 && circleRect(px, py, RAD, d.rect)) return true;
+  if (people.visible) for (const p of PEOPLE) if ((px - p.x) ** 2 + (py - p.y) ** 2 < (RAD + 20) ** 2) return true;
   return false;
 }
 function startWalking() {
@@ -2617,6 +2801,7 @@ function doorInReach() {
   const fx = -Math.sin(cam.yaw), fy = -Math.cos(cam.yaw);
   let best = null, bd = 1e9;
   for (const d of DOORS) {
+    if (d.sub) continue;
     const dx = d.mid[0] - cam.x, dy = d.mid[1] - cam.y, dist = Math.hypot(dx, dy);
     if (dist > 150 || (dist > 70 && (dx * fx + dy * fy) / dist < 0.4)) continue;
     if (dist < bd) { bd = dist; best = d; }
@@ -2626,9 +2811,9 @@ function doorInReach() {
 function toggleNearDoor() {
   const d = nearDoor; if (!d) return;
   const open = d.target <= 0.5;
-  if (!open && circleRect(cam.x, cam.y, RAD + 4, d.rect)) return;   // standing in the doorway: don't shut it on yourself
+  if (!open && doorSet(d).some(e => circleRect(cam.x, cam.y, RAD + 4, e.rect))) return;   // standing in the doorway: don't shut it on yourself
   if (!walking) startWalking();
-  d.target = open ? 1 : 0;
+  setDoor(d, open);
 }
 const doorBtn = $('#doorBtn'), doorLbl = doorBtn.querySelector('span');
 doorBtn.addEventListener('click', e => { e.stopPropagation(); toggleNearDoor(); });
@@ -2639,7 +2824,8 @@ function updateDoorPrompt() {
   doorKey = key; doorBtn.classList.toggle('show', !!nearDoor);
   if (!nearDoor) return;
   const verb = nearDoor.target > 0.5 ? 'סגירת' : 'פתיחת';
-  doorLbl.textContent = nearDoor.name === 'דלת הכניסה' ? `${verb} דלת הכניסה` : `${verb} הדלת · ${nearDoor.name}`;
+  doorLbl.textContent = nearDoor.name === 'דלת הכניסה' ? `${verb} דלת הכניסה` : nearDoor.kind === 'lift' ? `${verb} ${nearDoor.call} · ${nearDoor.name}`
+    : nearDoor.call ? `${verb} ${nearDoor.call}` : `${verb} הדלת · ${nearDoor.name}`;
 }
 function updateWalk(dt) {
   const k = keysDown;
@@ -2689,7 +2875,7 @@ function planView({ x0, x1, y0, y1, px = 1600, minutes = 720 }) {
   const X = x => (x - x0) / (x1 - x0) * px, Y = y => (y - y0) / (y1 - y0) * ph, u = px / (x1 - x0);
   g.strokeStyle = 'rgba(30,40,38,.55)'; g.lineWidth = Math.max(1, 1.3 * u); g.setLineDash([5 * u, 4 * u]);
   for (const d of DOORS) {
-    if (d.kind === 'entry') continue;
+    if (d.kind === 'entry' || d.kind === 'lift') continue;
     if (d.kind === 'pocket') {   // dashed line along the pocket inside the wall
       const c = Math.cos(d.closed * deg), sn = Math.sin(d.closed * deg);
       g.beginPath(); g.moveTo(X(d.hinge[0] + c * d.w), Y(d.hinge[1] + sn * d.w)); g.lineTo(X(d.hinge[0] + 2 * c * d.w), Y(d.hinge[1] + 2 * sn * d.w)); g.stroke(); continue;
@@ -2860,14 +3046,19 @@ function raycast(e, list) {
 let downAt = null;
 cv.addEventListener('pointerdown', e => { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
 cv.addEventListener('pointerup', e => {
-  if (!downAt || mode !== 'orbit') { downAt = null; return; }
+  if (!downAt || tour) { downAt = null; return; }
   const click = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 6 && performance.now() - downAt.t < 450; downAt = null;
   if (!click) return;
+  if (MEAS.tape) {   // the tape measure takes the click, in both views
+    const r = cv.getBoundingClientRect();
+    tapeAdd(pickSurface(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1)); return;
+  }
+  if (mode !== 'orbit') return;
   const hit = raycast(e, [...doorMeshes, ...wallGroup.children]);
-  if (hit && hit.object.userData.door) { const d = hit.object.userData.door; d.target = d.target > 0.5 ? 0 : 1; }
+  if (hit && hit.object.userData.door) { const d = hit.object.userData.door; setDoor(d, d.target <= 0.5); }
 });
 cv.addEventListener('dblclick', e => {
-  if (mode !== 'orbit') return;
+  if (mode !== 'orbit' || MEAS.tape) return;
   const hit = raycast(e, floors); if (!hit) return;
   const x = hit.point.x / S + OX, y = hit.point.z / S + OY;
   if (!roomAt(x, y) || blocked(x, y)) return;
@@ -2930,6 +3121,198 @@ mm.addEventListener('click', e => {
 });
 
 /* ------------------------------------------------------------------ */
+/* Measurements, in cm: wall to wall in every room, the size of each    */
+/* piece of furniture, a tape measure, the size of an open lift and the */
+/* height of each figure. Drawn on a 2D layer over the render.          */
+/* ------------------------------------------------------------------ */
+const MEAS = { dims: params.has('dims'), tape: false, pts: [], res: null };
+// through the middle of each part of a room, along both axes, from wall to wall; kept only where both ends are
+// walls of that room (an open side, like living room to hall, has no wall to measure to)
+const ROOM_DIMS = (() => {
+  const solid = [...WALLS.filter(w => w.lobby !== 'car').map(w => [w.x0, w.x1, w.y0, w.y1]), [0, 920, -229, -205], [0, 24, -205, 0], [896, 920, -205, 0]];
+  const out = [];
+  for (const r of ROOMS) {
+    if (r.name === 'חדר מדרגות') continue;
+    const inside = (x, y) => r.rects.some(([a, b, c, d]) => x >= a - .5 && x <= b + .5 && y >= c - .5 && y <= d + .5);
+    for (const [a, b, c, d] of r.rects) {
+      if (b - a < 60 || d - c < 60) continue;
+      for (const ax of ['x', 'y']) {
+        const at = ax === 'x' ? (c + d) / 2 : (a + b) / 2, from = ax === 'x' ? (a + b) / 2 : (c + d) / 2;
+        let lo = -Infinity, hi = Infinity;
+        for (const [x0, x1, y0, y1] of solid) {
+          const [p0, p1, q0, q1] = ax === 'x' ? [y0, y1, x0, x1] : [x0, x1, y0, y1];
+          if (p0 >= at || p1 <= at) continue;
+          if (q1 <= from + .5) lo = Math.max(lo, q1);
+          if (q0 >= from - .5) hi = Math.min(hi, q0);
+        }
+        if (!isFinite(lo) || !isFinite(hi)) continue;
+        let ok = true;
+        for (let s = lo + 2; s < hi - 2 && ok; s += 5) ok = ax === 'x' ? inside(s, at) : inside(at, s);
+        if (ok && !out.some(o => o.ax === ax && Math.abs(o.lo - lo) < 1 && Math.abs(o.hi - hi) < 1)) out.push({ room: r, ax, at, lo, hi });
+      }
+    }
+  }
+  return out;
+})();
+const dimsCv = document.createElement('canvas'); dimsCv.id = 'dims'; dimsCv.setAttribute('aria-hidden', 'true');
+stage.insertBefore(dimsCv, labelRenderer.domElement);
+const dctx = dimsCv.getContext('2d');
+// Hebrew with numbers, laid out right to left by hand: canvas bidi handling differs between browsers,
+// so each run of digits ("300 × 100", "1.75") is drawn on its own, left to right
+const RUNS = /(Ø?\d+(?:\.\d+)?(?: ?× ?\d+)*)/;
+const runs = (c, t) => t.split(RUNS).filter(Boolean).map((p, i, a) => { const num = RUNS.test(p) && /^Ø?\d/.test(p); c.direction = num ? 'ltr' : 'rtl'; return { p, num, w: c.measureText(p).width }; });
+function rtlText(c, t, x, y) {   // centred on x
+  const rs = runs(c, t); let at = x + rs.reduce((s, r) => s + r.w, 0) / 2;
+  c.textAlign = 'right';
+  for (const r of rs) { c.direction = r.num ? 'ltr' : 'rtl'; c.fillText(r.p, at, y); at -= r.w; }
+  c.direction = 'ltr'; c.textAlign = 'center';
+}
+const P3W = (x, y, z) => new THREE.Vector3((x - OX) * S, z * S, (y - OY) * S);
+const DIM_COL = '#17705b', TAPE_COL = '#d2462a';
+let dimsDrawn = false;
+function measureActive() { return MEAS.dims || MEAS.tape || people.visible || DOORS.some(d => d.kind === 'lift' && d.t > 0.9); }
+function drawMeasure(c, W, Hh, k) {
+  const placed = [];
+  const view = v => v.clone().applyMatrix4(camera.matrixWorldInverse);
+  const px = v => { const q = v.clone().applyMatrix4(camera.projectionMatrix); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * Hh]; };
+  const NEAR = -0.06;
+  const seg = (A, B) => {
+    let a = view(A), b = view(B);
+    if (a.z > NEAR && b.z > NEAR) return null;
+    if (a.z > NEAR) a = a.lerp(b, (a.z - NEAR) / (a.z - b.z)); else if (b.z > NEAR) b = b.lerp(a, (b.z - NEAR) / (b.z - a.z));
+    return [px(a), px(b)];
+  };
+  const pill = (x, y, lines, o = {}) => {   // a label: optional bold first line, then plain lines
+    lines = lines.filter(Boolean);
+    const fs = lines.map((_, i) => (i === 0 && o.title ? 12.5 : 11.5) * k), lh = fs.map(f => f * 1.32);
+    let wmax = 0;
+    lines.forEach((t, i) => { c.font = `${i === 0 && o.title ? 600 : 500} ${fs[i]}px Assistant, "IBM Plex Mono", sans-serif`; wmax = Math.max(wmax, runs(c, t).reduce((s, r) => s + r.w, 0)); });
+    const w = wmax + 12 * k, h = lh.reduce((s, v) => s + v, 0) + 5 * k, r = [x - w / 2, y - h / 2, w, h];
+    if ((o.low || o.avoid) && placed.some(p => r[0] < p[0] + p[2] && p[0] < r[0] + r[2] && r[1] < p[1] + p[3] && p[1] < r[1] + r[3])) return false;
+    placed.push(r); if (o.reserve) return;
+    c.fillStyle = o.bg || 'rgba(255,255,255,.93)'; c.strokeStyle = o.edge || 'rgba(27,34,32,.18)'; c.lineWidth = k;
+    c.beginPath(); c.roundRect(r[0], r[1], w, h, 5 * k); c.fill(); c.stroke();
+    c.fillStyle = o.ink || '#1b2220'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let yy = r[1] + 2.5 * k;
+    lines.forEach((t, i) => { c.font = `${i === 0 && o.title ? 600 : 500} ${fs[i]}px Assistant, "IBM Plex Mono", sans-serif`; rtlText(c, t, x, yy + lh[i] / 2); yy += lh[i]; });
+  };
+  const line = (A, B, text, o = {}) => {   // a dimension line with end bars
+    const s = seg(A, B); if (!s) return;
+    const [p, q] = s, dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy);
+    if (len < 16 * k) return;
+    const nx = -dy / len * 5 * k, ny = dx / len * 5 * k;
+    c.lineCap = 'round';
+    for (const [col, lw] of [['rgba(255,255,255,.8)', 3.4], [o.color || DIM_COL, 1.5]]) {
+      c.strokeStyle = col; c.lineWidth = lw * k; c.beginPath(); c.moveTo(...p); c.lineTo(...q);
+      if (!o.dots) for (const e of [p, q]) { c.moveTo(e[0] - nx, e[1] - ny); c.lineTo(e[0] + nx, e[1] + ny); }
+      c.stroke();
+    }
+    if (o.dots) for (const e of [p, q]) { c.fillStyle = o.color; c.beginPath(); c.arc(e[0], e[1], 3.4 * k, 0, Math.PI * 2); c.fill(); }
+    if (!text) return;
+    let t0 = 0, t1 = 1;   // the number goes in the middle of the part you can see
+    const m = 24 * k;
+    for (const [a, b] of [[-dx, p[0] - m], [dx, W - m - p[0]], [-dy, p[1] - m], [dy, Hh - m - p[1]]]) {
+      if (Math.abs(a) < 1e-9) { if (b < 0) return; continue; }
+      const r = b / a; if (a < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+    }
+    if (t0 > t1) return;
+    for (const f of [.5, .3, .7, .15, .85]) {   // slide along the line, clear of the labels already drawn
+      const tm = t0 + (t1 - t0) * f;
+      if (pill(p[0] + dx * tm, p[1] + dy * tm, [text], { ...o, avoid: f !== .85 }) !== false) return;
+    }
+  };
+  const eye = camera.position, ex = eye.x / S + OX, ey = eye.z / S + OY, low = eye.y / S < 250;
+  const hidden = v => {   // from eye level, a wall (or a shut door) between the eye and the label hides it
+    if (!low) return false;
+    const tx = v.x / S + OX, ty = v.z / S + OY, dx = tx - ex, dy = ty - ey;
+    const cut = ([x0, x1, y0, y1]) => {   // the segment eye→label against a rectangle
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [[-dx, ex - x0 - .5], [dx, x1 - .5 - ex], [-dy, ey - y0 - .5], [dy, y1 - .5 - ey]]) {
+        if (Math.abs(p) < 1e-9) { if (q < 0) return false; continue; }
+        const r = q / p; if (p < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+        if (t0 > t1) return false;
+      }
+      return t1 > 0.001 && t0 < 0.999;
+    };
+    return SIGHT.some(cut) || DOORS.some(d => d.rect && d.t < 0.6 && cut(d.rect));
+  };
+  const at = (v, lines, o) => { const a = view(v); if (a.z > NEAR || hidden(v)) return; pill(...px(a), lines, o); };
+  const walk = mode === 'walk', here = walk ? roomAt(cam.x, cam.y) : null;
+  const near = !walk && camera.position.distanceTo(controls.target) < 15.5;
+  const PEOPLE_TAG = { bg: 'rgba(27,34,32,.86)', ink: '#fff', edge: 'transparent' };
+  const tags = people.visible ? PEOPLE.map(p => [P3W(p.x, p.y, p.h + 14), [`${(p.h / 100).toFixed(2)} מ׳`]]) : [];
+  for (const [v, t] of tags) at(v, t, { ...PEOPLE_TAG, reserve: true });   // keep their place, so dimension numbers slide clear of them
+  if (MEAS.dims) for (const m of ROOM_DIMS) {
+    if (walk && m.room !== here) continue;
+    if (walk && Math.abs((m.ax === 'x' ? cam.y : cam.x) - m.at) < 90) continue;   // running over your head it is a streak across the view
+    const z = walk ? 222 : 2;   // walking: up by the ceiling, clear of the furniture; from above: on the floor
+    const A = m.ax === 'x' ? P3W(m.lo, m.at, z) : P3W(m.at, m.lo, z), B = m.ax === 'x' ? P3W(m.hi, m.at, z) : P3W(m.at, m.hi, z);
+    if (walk && [.15, .3, .5, .7, .85].every(t => hidden(A.clone().lerp(B, t)))) continue;   // a part of the room round a corner
+    line(A, B, String(Math.round(m.hi - m.lo)));
+  }
+  for (const d of DOORS) {   // an open lift: its door and its car, measured
+    if (d.kind !== 'lift' || d.t < 0.9) continue;
+    const L = d.lift, cw = L.x1 - L.x0, cd = L.y1 - L.y0, dw = L.c1 - L.c0;
+    line(P3W(L.c0, 936, 1), P3W(L.c1, 936, 1), String(dw));
+    line(P3W(L.c0 + 2, 921, 0), P3W(L.c0 + 2, 921, 210), '210');
+    line(P3W(L.x0, L.y1 - 14, 1), P3W(L.x1, L.y1 - 14, 1), String(cw));
+    line(P3W(L.x0 + 14, L.y0, 1), P3W(L.x0 + 14, L.y1, 1), String(cd));
+    line(P3W(L.x1 - 8, L.y1 - 8, 0), P3W(L.x1 - 8, L.y1 - 8, L.h), String(L.h));
+    at(P3W((L.x0 + L.x1) / 2, (L.y0 + L.y1) / 2, walk ? 150 : 1), [d.name, `תא ${cw} × ${cd} · גובה ${L.h}`, `דלת ${dw} × 210`], { title: true });
+  }
+  for (const [v, t] of tags) at(v, t, PEOPLE_TAG);
+  if (MEAS.tape) {
+    if (MEAS.res) line(MEAS.res.a, MEAS.res.b, `${Math.round(MEAS.res.d)} ס״מ`, { color: TAPE_COL, dots: true, bg: TAPE_COL, ink: '#fff', edge: 'transparent' });
+    else if (MEAS.pts[0]) { const a = view(MEAS.pts[0].p); if (a.z < NEAR) { const q = px(a); c.fillStyle = TAPE_COL; c.beginPath(); c.arc(q[0], q[1], 4 * k, 0, Math.PI * 2); c.fill(); } }
+  }
+  if (MEAS.dims && (walk || near)) for (const f of FURN) {
+    if (walk && roomAt(f.x, f.y) !== here) continue;
+    const r = n => Math.round(n), size = f.txt || (f.round && Math.abs(f.w - f.d) < 2 ? `Ø${r(f.w)} × ${r(f.h)}` : `${r(f.w)} × ${r(f.d)} × ${r(f.h)}`);
+    at(P3W(f.x, f.y, walk ? Math.min(f.h + 8, 140) : f.h), [f.bed ? `${f.name} · מזרן ${f.bed}` : f.name, size], { title: true, low: true });
+  }
+}
+function sizeDims() {
+  const dpr = Math.min(devicePixelRatio, 2);
+  dimsCv.width = Math.round(dimsCv.clientWidth * dpr); dimsCv.height = Math.round(dimsCv.clientHeight * dpr); dimsDrawn = true;
+}
+function updateMeasure() {
+  if (!measureActive()) { if (dimsDrawn) { dctx.clearRect(0, 0, dimsCv.width, dimsCv.height); dimsDrawn = false; } return; }
+  dctx.clearRect(0, 0, dimsCv.width, dimsCv.height);
+  drawMeasure(dctx, dimsCv.width, dimsCv.height, dimsCv.width / Math.max(1, dimsCv.clientWidth)); dimsDrawn = true;
+}
+// the tape: two clicks on any surface; between two parallel walls (or floor and ceiling) the distance is square to them
+const inView = o => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+function pickSurface(x, y) {
+  ndc.set(x, y); ray.setFromCamera(ndc, camera);
+  for (const h of ray.intersectObjects([wallGroup, furn, doorGroup, people, rail, ceil, ...floors], true))
+    if (h.face && inView(h.object) && !h.object.material.transparent) return { p: h.point.clone(), n: h.face.normal.clone().transformDirection(h.object.matrixWorld) };
+  return null;
+}
+function tapeAdd(h) {
+  if (!h) return;
+  if (MEAS.pts.length >= 2) { MEAS.pts = []; MEAS.res = null; }
+  MEAS.pts.push(h);
+  if (MEAS.pts.length < 2) return;
+  const [A, B] = MEAS.pts; let end = B.p.clone();
+  if (A.n.dot(B.n) < -0.985) { const d = B.p.clone().sub(A.p).dot(A.n); if (d > 0) end = A.p.clone().addScaledVector(A.n, d); }
+  MEAS.res = { a: A.p, b: end, d: A.p.distanceTo(end) / S };
+}
+const MEAS_HINT = $('#measHint').textContent;
+function setMeasure(key, v) {
+  if (key === 'people') { people.visible = v; shadowsDirty(); pressed($('#tPeople'), v); return; }
+  MEAS[key] = v; pressed($(key === 'dims' ? '#tDims' : '#tTape'), v);
+  if (key === 'tape') {
+    if (!v) { MEAS.pts = []; MEAS.res = null; }
+    document.body.classList.toggle('taping', v);
+    $('#measHint').textContent = v ? 'לחצו על שתי נקודות: קיר, רצפה או רהיט. בין שני קירות מקבילים, או בין רצפה לתקרה, המרחק נמדד בניצב.' : MEAS_HINT;
+  }
+}
+$('#tDims').onclick = () => setMeasure('dims', !MEAS.dims);
+$('#tTape').onclick = () => setMeasure('tape', !MEAS.tape);
+$('#tPeople').onclick = () => setMeasure('people', !people.visible);
+pressed($('#tDims'), MEAS.dims); pressed($('#tPeople'), people.visible);
+
+/* ------------------------------------------------------------------ */
 /* Render loop                                                         */
 /* ------------------------------------------------------------------ */
 function resize() {
@@ -2937,7 +3320,7 @@ function resize() {
   renderer.setSize(w, h, !CAPTURE);
   camera.aspect = w / h; labelRenderer.setSize(w, h);
   if (mode === 'walk') placeCamera(); else { camera.updateProjectionMatrix(); frameView(); }
-  drawMiniBase();
+  drawMiniBase(); sizeDims();
 }
 addEventListener('resize', resize);
 
@@ -2987,6 +3370,7 @@ function frame() {
   updateDoorPrompt();
   updateCaption();
   renderFrame();
+  updateMeasure();
   if (recorder) composite();
   requestAnimationFrame(frame);
 }
@@ -3065,8 +3449,15 @@ window.APP = {
     tour = null; walking = true; openAllDoors(true); snapDoors();
     const a = aimFrom(p, t); Object.assign(cam, { x: p[0], y: p[1], z: p[2], yaw: a.yaw, pitch: a.pitch, fov });
     applyTime(); bakeEnv(true); renderFrame(); renderFrame();
-    return renderer.domElement.toDataURL('image/png');
+    const src = renderer.domElement;
+    if (!measureActive()) return src.toDataURL('image/png');
+    const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+    const g = c.getContext('2d'); g.drawImage(src, 0, 0); drawMeasure(g, c.width, c.height, c.height / 720);
+    return c.toDataURL('image/png');
   },
+  measure({ dims, tape, people: ppl } = {}) { if (dims != null) setMeasure('dims', dims); if (tape != null) setMeasure('tape', tape); if (ppl != null) setMeasure('people', ppl); },
+  door(name, open = true) { for (const d of DOORS) if (d.name === name) { d.t = d.target = open ? 1 : 0; poseDoor(d); } shadowsDirty(); },
+  tape(a, b) { MEAS.pts = []; MEAS.res = null; renderFrame(); tapeAdd(pickSurface(...a)); tapeAdd(pickSurface(...b)); return MEAS.res && Math.round(MEAS.res.d); },
   startTourCapture() { tour = { t: 0, rec: false }; openAllDoors(true); snapDoors(); applyTime(); bakeEnv(true); },
   tourFrame(t, q = 0.92) { tour.t = t; setTourCamera(t); renderFrame(); return composite().toDataURL('image/jpeg', q); },
 };
