@@ -195,6 +195,14 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
       <p class="hint" id="walkHint">לחיצה על זווית מעבירה אליה. החצים מתחילים ללכת מהמקום שבו אתם עומדים.</p>
     </div>
     <section>
+      <h2>פינת האוכל</h2>
+      <div class="chips" role="group" aria-label="פינת האוכל">
+        <button class="chip" id="tDaily" type="button" aria-pressed="true">יום-יום · 7</button>
+        <button class="chip" id="tGuests" type="button" aria-pressed="false">אורחים · 9</button>
+      </div>
+      <p class="hint">שולחן עץ 223 × 100 צמוד לאי, עד חצי המקרר, כך שהמעבר מהכניסה נשאר פתוח. ביום-יום שבעה סועדים, ובאירוח תשעה: ארבעה בכל צד ואחד בראש.</p>
+    </section>
+    <section>
       <h2>מידות וקנה מידה</h2>
       <div class="chips" role="group" aria-label="מידות וקנה מידה">
         <button class="chip" id="tDims" type="button" aria-pressed="false">קווי מידה</button>
@@ -1761,11 +1769,61 @@ if (FIX.soft) {   // fix 2: textiles at the openings, a sheer on a ceiling track
   curtainTrack('x', 96, 442, 44); curtain('x', 104, 186, 44, M.sheer); curtain('x', 392, 440, 44, M.sheer);
   romanShade(70, 195, 30); romanShade(511, 636, 30);
 }
-// dining: a round table for seven (140 cm), shown closed: chairs pushed in and the set ~30 cm from the bathroom wall,
-// so the walkway to the island is ~1.1 m; one large pendant over the centre
-item(555, 448, 0, g => roundTable(g, 70, 75));
-for (let i = 0; i < 7; i++) { const a = 180 + i * 360 / 7; item(555 + Math.cos(a * deg) * 72, 448 + Math.sin(a * deg) * 72, a + 180, diningChair, false); }
-globePendant(555, 448, 172);
+// dining: a wooden table runs on from the end of the island, as in the user's references (it replaces the round
+// table and the island stools). It is 223 x 100 and ends halfway along the fridge, so the way in from the hall stays
+// open. Every day seven sit at it, three a side and one at the end; for guests nine, four a side and one at the end.
+// Both settings are built; the panel switches between them (DINING.guests). A linear pendant hangs over the table.
+const DINING = { guests: params.has('guests'), day: new THREE.Group(), party: new THREE.Group() };
+scene.add(DINING.day, DINING.party);
+{
+  const T0 = 213, LEN = 223, Y0 = 480, Y1 = 580;
+  M.tableWood = std(0x8f6a4b, 0.5);   // medium walnut, a shade warmer than the oak floor
+  const set = (g, len, xs, head) => {
+    const T1 = T0 + len;
+    wbox(g, T0, T1, Y0, Y1, 71, 75, M.tableWood);
+    wbox(g, T0 + 2, T1 - 2, Y0 + 6, Y1 - 6, 66, 71, M.tableWood);                         // apron and runners
+    wbox(g, T1 - 22, T1 - 12, Y0 + 14, Y1 - 14, 0, 66, M.tableWood);                         // slab leg
+    wbox(g, T1 - 30, T1 - 4, Y0 + 14, Y1 - 14, 0, 2, M.tableWood);
+    const add = (x, y, f) => { const c = item(x, y, f, diningChair, false); g.add(c); };
+    for (const x of xs) { add(x, Y0 - 4, 90); add(x, Y1 + 4, -90); }
+    if (head) add(T1 + 4, (Y0 + Y1) / 2, 180);
+  };
+  set(DINING.day, LEN, [250, 324.5, 399], true);
+  set(DINING.party, LEN, [244, 300, 356, 412], true);
+  for (const g of [DINING.day, DINING.party]) { g.visible = true; mergeStatic(g); }
+  DINING.day.visible = !DINING.guests; DINING.party.visible = DINING.guests;
+  DINING.rect = () => [T0, T0 + LEN, Y0, Y1];
+  furnRect('שולחן אוכל', [T0, T0 + LEN, Y0, Y1], 75, { txt: '223 × 100 · 7 ביום-יום, 9 באירוח' });
+  // linear pendant over the daily table: a slim bar with a warm diffuser
+  M.ledBar = std(0xfff4e2, 0.5, 0, { emissive: 0xffe0b0, emissiveIntensity: 1.2 });
+  for (const x of [T0 + 50, T0 + LEN - 50]) wcyl(furn, x, 530, .25, .25, 172, H, M.black, { seg: 6, cast: false, hang: true });
+  wbox(furn, T0 + 35, T0 + LEN - 35, 527, 533, 168, 172, M.black, { hang: true }); wbox(furn, T0 + 36, T0 + LEN - 36, 527.6, 532.4, 167.4, 168, M.ledBar, { hang: true, cast: false });
+}
+// where the round table stood: a sideboard on the kids' room wall, a coffee corner every day and a buffet for
+// guests, with open lit shelves above in a black frame
+{
+  const X0 = 516, X1 = 648, Y0 = 330, Y1 = 372, fl = fluteMat(0xe2d9cc, X1 - X0);
+  wbox(furn, X0 + 3, X1 - 3, Y0, Y1 - 4, 0, 10, M.plinth);
+  wbox(furn, X0, X1, Y0, Y1, 10, 86, [M.cabinet, M.cabinet, M.cabinet, M.cabinet, fl, M.cabinet]);
+  for (const x of [X0 + 44, X0 + 88]) wbox(furn, x - .3, x + .3, Y1, Y1 + .4, 12, 84, M.groove, { cast: false });
+  wbox(furn, X0 - 1, X1 + 1, Y0, Y1 + 1, 86, 89, M.oakFine);
+  wbox(furn, X0 + 12, X0 + 40, Y0 + 6, Y0 + 34, 89, 124, M.black); wbox(furn, X0 + 16, X0 + 36, Y0 + 30, Y0 + 34.4, 110, 120, M.steel);   // coffee machine
+  wcyl(furn, X0 + 58, Y0 + 20, 4, 4, 89, 99, M.ceramic); wcyl(furn, X0 + 70, Y0 + 20, 4, 4, 89, 99, M.ceramic);
+  wcyl(furn, X1 - 28, Y0 + 18, 7, 5, 89, 112, M.pot); wcyl(furn, X1 - 28, Y0 + 18, 4, 9, 112, 128, M.leaves2);
+  // shelves: black frame, oak back, two shelves, warm LED under each
+  const S0 = 125, S1 = 225;
+  wbox(furn, X0, X1, Y0, Y0 + 1.5, S0, S1, M.oakFine, { hang: true });
+  for (const x of [X0, X1 - 2]) wbox(furn, x, x + 2, Y0, Y0 + 28, S0, S1, M.black, { hang: true });
+  for (const z of [S0, S0 + 48, S1 - 2]) {
+    wbox(furn, X0, X1, Y0, Y0 + 28, z, z + 2, M.black, { hang: true });
+    if (z > S0) wbox(furn, X0 + 3, X1 - 3, Y0 + 22, Y0 + 26, z - .5, z, M.ledBar, { hang: true, cast: false });
+  }
+  for (const [x, z, r, h] of [[X0 + 20, S0 + 2, 6, 22], [X0 + 38, S0 + 2, 4, 14], [X0 + 95, S0 + 2, 7, 18], [X1 - 22, S0 + 50, 5, 20], [X0 + 30, S0 + 50, 8, 12], [X0 + 70, S0 + 50, 4, 26]])
+    wcyl(furn, x, Y0 + 14, r, r * .8, z, z + h, M.ceramic, { hang: true });
+  for (let i = 0; i < 9; i++) wbox(furn, X0 + 52 + i * 3.2, X0 + 54.6 + i * 3.2, Y0 + 4, Y0 + 24, S0 + 2, S0 + 26 + (i % 3) * 2, M.books[i % 8], { hang: true, cast: false });
+  obstacles.push([X0, X1, Y0, Y1]);
+  furnRect('מזנון', [X0, X1, Y0, Y1], 89, { w: X1 - X0, d: Y1 - Y0, txt: '132 × 42 · גובה 89 · מדפים מוארים מעל' });
+}
 flutedBox(651, 658, 334, 505, 0, H - .5, 0xe3dbcf, 'W'); obstacles.push([651, 658, 334, 505]);
 ceilingTrack('x', 60, 640, 608, [[90, 150], [250, 330], [450, 510]]);
 ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
@@ -1784,8 +1842,16 @@ ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
   wbox(P, 195, 285, 700, 748, 90, 90.6, M.black);                                // 90 cm hob, five zones
   for (const [bx, by, r] of [[213, 714, 8], [267, 714, 8], [240, 724, 10], [213, 736, 7], [267, 736, 7]]) wcyl(P, bx, by, r, r, 90.6, 91.1, M.burner, { cast: false });
   wbox(P, 90, 393, 753.5, 756, 90, 150, M.marble, { cast: false });
-  wbox(P, 90, 190, 722, 756, 150, 226, M.cabinet, { hang: true }); wbox(P, 290, 393, 722, 756, 150, 226, M.cabinet, { hang: true });
-  for (const x of [140, 341]) wbox(P, x - .4, x + .4, 721.4, 722, 152, 224, M.groove, { hang: true, cast: false });
+  // either side of the hood: an open shelf in a black frame, lit from above, with cabinets over it (as in the references)
+  for (const [a, b] of [[90, 190], [290, 393]]) {
+    wbox(P, a, b, 722, 756, 200, 226, M.cabinet, { hang: true });
+    wbox(P, a, b, 754.5, 756, 150, 200, M.oakFine, { hang: true });
+    for (const x of [a, b - 1.6]) wbox(P, x, x + 1.6, 728, 756, 150, 200, M.black, { hang: true });
+    for (const z of [150, 174, 198]) wbox(P, a, b, 728, 756, z, z + 2, M.black, { hang: true });
+    for (const z of [174, 198]) wbox(P, a + 2, b - 2, 731, 735, z - .5, z, M.ledBar, { hang: true, cast: false });
+    for (let i = 0; i < 3; i++) wcyl(P, a + 18 + i * 14, 743, 4.5, 4.5, 152, 166 + (i % 2) * 4, M.glass, { hang: true, cast: false });
+    for (let i = 0; i < 2; i++) wcyl(P, b - 22 - i * 16, 743, 6, 5, 176, 186, M.ceramic, { hang: true });
+  }
   if (FIX.scale) { wbox(P, 192, 288, 702, 756, 155, 161, M.cabinet); wbox(P, 194, 286, 704, 756, 154.6, 155, M.groove, { cast: false }); wbox(P, 210, 270, 728, 756, 161, 226, M.cabinet); }   // fix 3: 65 cm above the hob
   else { wbox(P, 200, 280, 706, 756, 178, 192, M.steel, { hang: true }); wbox(P, 234, 246, 744, 756, 192, 226, M.steel, { hang: true }); }
   wbox(P, 30, 484, 722, 756, 226, H, M.cabinet, { hang: true });                  // top row up to the ceiling
@@ -1793,18 +1859,18 @@ ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
   wbox(P, 396, 438, 670, 672, 4, 222, M.cabinet); wbox(P, 439, 481, 670, 672, 4, 222, M.cabinet);
   wbox(P, 434, 436.5, 667, 670, 92, 152, M.brass); wbox(P, 441.5, 444, 667, 670, 92, 152, M.brass);
   obstacles.push([30, 393, 690, 756], [393, 484, 670, 756]);
-  // island 250 x 100: drawers, sink and dishwasher on the cook's side, a 30 cm overhang for four stools
-  wbox(P, 106, 344, 514, 576, 0, 10, M.plinth); flutedBox(100, 350, 510, 580, 10, 86, 0xe2d9cc, 'NEW');
-  for (const x of [160, 290]) wbox(P, x - .4, x + .4, 580, 580.6, 12, 84, M.groove, { cast: false });
-  for (const z of [38, 62]) wbox(P, 100, 160, 580, 580.6, z - .4, z + .4, M.groove, { cast: false });
-  wbox(P, 100, 350, 480, 580, 86, 90, M.marble);
-  wbox(P, 188, 262, 528, 570, 89.8, 90.2, M.sinkDark, { cast: false });
-  wcyl(P, 225, 521, 1.6, 1.6, 90, 124, M.chrome, { seg: 10 }); wbox(P, 223.5, 226.5, 521, 542, 121, 124, M.chrome);
-  obstacles.push([100, 350, 480, 580]);
+  // island 180 x 100 against the window wall (the window sill is at 100, the top at 90): drawers, the sink and the
+  // dishwasher; no stools, everyone sits at the table that runs on from its east end
+  wbox(P, 30, 204, 486, 574, 0, 10, M.plinth); flutedBox(30, 210, 480, 580, 10, 86, 0xe2d9cc, 'NS');
+  for (const x of [90, 150]) for (const y of [480, 580]) wbox(P, x - .4, x + .4, y - .6 + (y > 500 ? .6 : 0), y + (y > 500 ? .6 : 0), 12, 84, M.groove, { cast: false });
+  wbox(P, 30, 210, 480, 580, 86, 90, M.marble);
+  wbox(P, 210, 213, 480, 580, 0, 90, M.marble);   // waterfall end; the table runs on from it
+  wbox(P, 80, 154, 528, 570, 89.8, 90.2, M.sinkDark, { cast: false });
+  wcyl(P, 117, 521, 1.6, 1.6, 90, 124, M.chrome, { seg: 10 }); wbox(P, 115.5, 118.5, 521, 542, 121, 124, M.chrome);
+  obstacles.push([30, 213, 480, 580]);
   furnRect('עמודת תנור', [30, 90, 692, 756], 226); furnRect('משטח עבודה', [90, 393, 690, 756], 90);
-  furnRect('מקרר', [393, 484, 670, 756], 226); furnRect('אי מטבח', [100, 350, 480, 580], 90);
-  for (const x of [133, 194, 256, 317]) item(x, FIX.scale ? 460 : 455, 90, stool, false);
-  for (const x of [150, 225, 300]) glassPendant(x, 530, 150);
+  furnRect('מקרר', [393, 484, 670, 756], 226); furnRect('אי מטבח', [30, 210, 480, 580], 90);
+  for (const x of [75, 165]) glassPendant(x, 530, 150);
   item(360, 725, 0, g => { lcyl(g, 0, 0, 10, 10, 90, 92, M.ceramic); lcyl(g, 0, 0, 7, 6, 92, 104, M.cushion2); }, false);
 })();
 
@@ -2642,7 +2708,8 @@ const TOUR_KEYS = [
   [612, 846, 380, 836, 120],   // just inside the front door, bedroom 3 ahead
   [592, 790, 560, 470, 125],   // turn towards the living space
   [565, 690, 260, 430, 118],
-  [430, 598, 120, 330, 112],   // living room overview, past the round table
+  [600, 560, 120, 330, 112],   // living room overview, past the end of the dining table
+  [510, 415, 100, 300, 112],
   [365, 432, 90, 262, 110],
   [380, 330, 50, 255, 110],    // sofa and the west window
   [380, 140, 720, 95, 112],    // peek into kids' room 1 through the flush door
@@ -2653,8 +2720,10 @@ const TOUR_KEYS = [
   [380, -116, 780, -105, 95],  // balcony, looking east to the dining set
   [330, -30, 250, 320, 110],
   [318, 70, 250, 620, 105],    // back in, kitchen ahead
-  [400, 420, 140, 700, 100],
-  [372, 655, 60, 705, 108],    // kitchen run
+  [430, 405, 420, 640, 96],    // the island and the table from the living room
+  [605, 450, 360, 560, 105],
+  [600, 622, 60, 705, 108],
+  [372, 640, 60, 705, 108],    // kitchen run
   [450, 632, 640, 420, 115],   // turn past the dining table
   [520, 625, 900, 600, 120],
   [790, 612, 905, 430, 125],   // hall, kids' wing
@@ -2876,6 +2945,7 @@ function circleRect(px, py, r, [x0, x1, y0, y1]) { const cx = Math.max(x0, Math.
 function blocked(px, py) {
   for (const r of obstacles) if (circleRect(px, py, RAD, r)) return true;
   for (const d of DOORS) if (d.t < 0.6 && circleRect(px, py, RAD, d.rect)) return true;
+  if (circleRect(px, py, RAD, DINING.rect())) return true;
   if (people.visible) for (const p of PEOPLE) if ((px - p.x) ** 2 + (py - p.y) ** 2 < (RAD + 20) ** 2) return true;
   return false;
 }
@@ -3375,6 +3445,7 @@ function drawMeasure(c, W, Hh, k) {
     else if (MEAS.pts[0]) { const a = view(MEAS.pts[0].p); if (a.z < NEAR) { const q = px(a); c.fillStyle = TAPE_COL; c.beginPath(); c.arc(q[0], q[1], 4 * k, 0, Math.PI * 2); c.fill(); } }
   }
   if (MEAS.dims && (walk || near)) for (const f of FURN) {
+    if (f.show && !f.show()) continue;
     if (walk && roomAt(f.x, f.y) !== here) continue;
     const r = n => Math.round(n), size = f.txt || (f.round && Math.abs(f.w - f.d) < 2 ? `Ø${r(f.w)} × ${r(f.h)}` : `${r(f.w)} × ${r(f.d)} × ${r(f.h)}`);
     at(P3W(f.x, f.y, walk ? Math.min(f.h + 8, 140) : f.h), [f.bed ? `${f.name} · מזרן ${f.bed}` : f.name, size], { title: true, low: true });
@@ -3419,6 +3490,12 @@ function setMeasure(key, v) {
 $('#tDims').onclick = () => setMeasure('dims', !MEAS.dims);
 $('#tTape').onclick = () => setMeasure('tape', !MEAS.tape);
 $('#tPeople').onclick = () => setMeasure('people', !people.visible);
+function setGuests(v) {
+  DINING.guests = v; DINING.day.visible = !v; DINING.party.visible = v;
+  pressed($('#tDaily'), !v); pressed($('#tGuests'), v); shadowsDirty();
+}
+$('#tDaily').onclick = () => setGuests(false); $('#tGuests').onclick = () => setGuests(true);
+setGuests(DINING.guests);
 pressed($('#tDims'), MEAS.dims); pressed($('#tPeople'), people.visible);
 
 /* ------------------------------------------------------------------ */
@@ -3564,6 +3641,7 @@ window.APP = {
     const g = c.getContext('2d'); g.drawImage(src, 0, 0); drawMeasure(g, c.width, c.height, c.height / 720);
     return c.toDataURL('image/png');
   },
+  guests(v = true) { setGuests(v); },
   measure({ dims, tape, people: ppl } = {}) { if (dims != null) setMeasure('dims', dims); if (tape != null) setMeasure('tape', tape); if (ppl != null) setMeasure('people', ppl); },
   door(name, open = true) { for (const d of DOORS) if (d.name === name) { d.t = d.target = open ? 1 : 0; poseDoor(d); } shadowsDirty(); },
   tape(a, b) { MEAS.pts = []; MEAS.res = null; renderFrame(); tapeAdd(pickSurface(...a)); tapeAdd(pickSurface(...b)); return MEAS.res && Math.round(MEAS.res.d); },
