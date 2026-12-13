@@ -741,6 +741,30 @@ const ceil = new THREE.Group(); scene.add(ceil);
 M.ceiling = std(0xf7f6f2, 0.95);
 M.ceiling.shadowSide = THREE.FrontSide;   // the slab casts from its top face: no light leaks along the wall/ceiling joint
 for (const r of FOOT) wbox(ceil, r[0], r[1], r[2], r[3], H, H + 30, M.ceiling);
+/* Lowered gypsum ceilings per plan markings (תקרות גבס מונמכות)         */
+M.gypsum = std(0xf0ede8, 0.9);
+const gypsumZones = [
+  // [x0, x1, y0, y1, h]  — heights in cm per plan N markers
+  [658, 963, 519, 688, 255],   // מבואה ומסדרון
+  [963, 1298, 579, 688, 255],
+  [1203, 1298, 494, 579, 255],
+  [509, 630, 688, 882, 255],
+  [668, 843, 330, 509, 255],   // רחצה ילדים
+  [1022, 1193, 247, 330, 238], // חדר רחצה (ראשי)
+  [963, 1193, 330, 564, 238],
+  [400, 630, 892, 1071, 236],  // מקלחת הורים
+];
+for (const [x0, x1, y0, y1, h] of gypsumZones) {
+  wbox(ceil, x0, x1, y0, y1, h, h + 1, M.gypsum);
+  if (!coarse) {
+    for (const [fx0, fx1, fy0, fy1] of [
+      [x0, x1, y0 - 1, y0], [x0, x1, y1, y1 + 1],
+      [x0 - 1, x0, y0, y1], [x1, x1 + 1, y0, y1],
+    ]) wbox(ceil, fx0, fx1, fy0, fy1, h, H, M.gypsum);
+  }
+}
+/* merge the ceiling group once so walk mode costs ~2 draw calls instead of 30+ */
+ceil.visible = true; mergeStatic(ceil); ceil.visible = false;
 
 /* ------------------------------------------------------------------ */
 /* Walls with openings (rebuilt when the cut height changes)           */
