@@ -179,7 +179,9 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
         <button class="chip" id="vAngle" type="button">מבט בזווית</button>
         <button class="chip" id="vCut" type="button" aria-pressed="true">קירות חתוכים</button>
         <button class="chip" id="vLabels" type="button" aria-pressed="true">שמות ומידות</button>
+        <button class="chip" id="vCeil" type="button" aria-pressed="false">תקרות ומיזוג</button>
       </div>
+      <p class="hint" id="ceilHint" hidden>הנמכות הגבס מסתירות את תעלות המיזוג ואת צנרת הספרינקלרים. תכלת: 255 במסדרונות ובסינר שנכנס לכל חדר. כחול: 238 בחדר הרחצה ו-236 במקלחת, שם יושבים שני המזגנים, ופתח שירות מתחת לכל אחד. כתום: התעלות. פס כהה וחץ: מפזר קווי וכיוון האוויר. אפור: גריל יניקה.</p>
       <p class="hint">גרירה מסובבת, גלגלת או צביטה מקרבת, גרירה ימנית מזיזה. לחיצה על דלת פותחת אותה. לחיצה כפולה על הרצפה מתחילה הליכה מאותה נקודה.</p>
     </div>
     <div id="walkBox" hidden>
@@ -741,29 +743,58 @@ const ceil = new THREE.Group(); scene.add(ceil);
 M.ceiling = std(0xf7f6f2, 0.95);
 M.ceiling.shadowSide = THREE.FrontSide;   // the slab casts from its top face: no light leaks along the wall/ceiling joint
 for (const r of FOOT) wbox(ceil, r[0], r[1], r[2], r[3], H, H + 30, M.ceiling);
-/* Lowered gypsum ceilings per plan markings (תקרות גבס מונמכות)         */
-M.gypsum = std(0xf0ede8, 0.9);
-const gypsumZones = [
-  // [x0, x1, y0, y1, h]  — heights in cm per plan N markers
-  [658, 963, 519, 688, 255],   // מבואה ומסדרון
-  [963, 1298, 579, 688, 255],
-  [1203, 1298, 494, 579, 255],
-  [509, 630, 688, 882, 255],
-  [668, 843, 330, 509, 255],   // רחצה ילדים
-  [1022, 1193, 247, 330, 238], // חדר רחצה (ראשי)
-  [963, 1193, 330, 564, 238],
-  [400, 630, 892, 1071, 236],  // מקלחת הורים
+// Lowered gypsum ceilings: they hide the sprinkler pipes and the ducts of two ducted AC units. The deeper drops over
+// the main bathroom and the en-suite hold the units, the 255 drops in the halls carry the ducts, and in every room the
+// drop runs on as a bulkhead with a linear slot diffuser in its face. [x0, x1, y0, y1, underside]
+const GYP = [
+  ...ROOMS.find(r => r.name === 'מבואה ומסדרון').rects.map(r => [...r, 255]),
+  ...ROOMS.find(r => r.name === 'רחצה ילדים').rects.map(r => [...r, 255]),
+  ...ROOMS.find(r => r.name === 'חדר רחצה').rects.map(r => [...r, 238]),
+  ...ROOMS.find(r => r.name === 'מקלחת').rects.map(r => [...r, 236]),
+  [30, 484, 680, 756, 255],      // kitchen, over the wall run
+  [509, 658, 640, 688, 255],     // living room: joins the entry hall to the hall by the front door
+  [512, 690, 290, 320, 255],     // kids' room 1, along the bathroom wall up to the wardrobe
+  [853, 953, 290, 509, 255],     // kids' room 2, over the passage and 30 cm into the room
+  [1203, 1298, 331, 484, 255],   // girls' room, the same
+  [1325, 1446, 630, 688, 255],   // safe room, inside the door: the duct comes in through the approved sleeve in its wall
+  [390, 499, 806, 911, 255],     // bedroom 3, over the nook inside the door
 ];
-for (const [x0, x1, y0, y1, h] of gypsumZones) {
-  wbox(ceil, x0, x1, y0, y1, h, h + 1, M.gypsum);
-  if (!coarse) {
-    for (const [fx0, fx1, fy0, fy1] of [
-      [x0, x1, y0 - 1, y0], [x0, x1, y1, y1 + 1],
-      [x0 - 1, x0, y0, y1], [x1, x1 + 1, y0, y1],
-    ]) wbox(ceil, fx0, fx1, fy0, fy1, h, H, M.gypsum);
-  }
+const ceilAt = (x, y) => GYP.reduce((h, [x0, x1, y0, y1, z]) => x > x0 && x < x1 && y > y0 && y < y1 ? Math.min(h, z) : h, H);
+// solid up to the slab and 5 mm proud on every side: a face against a wall is buried in it, drops of one height
+// overlap into one ceiling, and only the free edges show as a step
+for (const [x0, x1, y0, y1, z] of GYP) wbox(ceil, x0 - .5, x1 + .5, y0 - .5, y1 + .5, z, H, M.ceiling);
+M.slot = std(0x2a2c2e, 0.8); M.grille = std(0xeceae5, 0.6);
+// linear diffusers: ax 'x' runs along x on the face at y = at, 'y' along y on the face at x = at; dir: where the air goes
+const DIFF = [
+  { ax: 'x', a0: 524, a1: 678, at: 290, dir: -1 },     // kids' room 1
+  { ax: 'x', a0: 865, a1: 941, at: 290, dir: -1 },     // kids' room 2
+  { ax: 'x', a0: 1215, a1: 1286, at: 331, dir: -1 },   // girls' room
+  { ax: 'x', a0: 1337, a1: 1434, at: 630, dir: -1 },   // safe room
+  { ax: 'y', a0: 818, a1: 899, at: 390, dir: -1 },     // bedroom 3
+  { ax: 'x', a0: 50, a1: 380, at: 680, dir: -1 },      // kitchen, towards the dining table and the windows
+  { ax: 'x', a0: 521, a1: 646, at: 640, dir: -1 },     // living room
+];
+for (const d of DIFF) {
+  const m = (d.a0 + d.a1) / 2, z = d.ax === 'x' ? ceilAt(m, d.at - d.dir * 5) : ceilAt(d.at - d.dir * 5, m);
+  const f = d.at + d.dir * .5, lo = Math.min(f - d.dir * .6, f + d.dir * .25), hi = Math.max(f - d.dir * .6, f + d.dir * .25);
+  for (const [z0, z1] of [[z + 2.5, z + 4.3], [z + 5.3, z + 7.1]])
+    d.ax === 'x' ? wbox(ceil, d.a0, d.a1, lo, hi, z0, z1, M.slot, { cast: false }) : wbox(ceil, lo, hi, d.a0, d.a1, z0, z1, M.slot, { cast: false });
 }
-/* merge the ceiling group once so walk mode costs ~2 draw calls instead of 30+ */
+// the units: a service hatch in the ceiling under each, a return grille in the hall next to it
+const AC = [
+  { name: 'מזגן 1', where: 'מעל חדר הרחצה', serves: 'חדרי הילדים, חדר הבנות והממ״ד', unit: [1035, 1135, 350, 420], hatch: [1055, 1115, 355, 415], ret: [1130, 1190, 600, 650], tag: [1085, 385] },
+  { name: 'מזגן 2', where: 'מעל המקלחת', serves: 'הסלון, המטבח וחדר שינה 3', unit: [425, 525, 930, 1000], hatch: [445, 505, 935, 995], ret: [520, 600, 862, 898], tag: [455, 1040] },
+];
+const frameIn = ([x0, x1, y0, y1], z, w, dz, mat) => {
+  for (const r of [[x0, x1, y0, y0 + w], [x0, x1, y1 - w, y1], [x0, x0 + w, y0 + w, y1 - w], [x1 - w, x1, y0 + w, y1 - w]]) wbox(ceil, ...r, z - dz, z, mat, { cast: false });
+};
+for (const a of AC) {
+  frameIn(a.hatch, ceilAt((a.hatch[0] + a.hatch[1]) / 2, (a.hatch[2] + a.hatch[3]) / 2), .5, .3, M.groove);
+  const [x0, x1, y0, y1] = a.ret, z = ceilAt((x0 + x1) / 2, (y0 + y1) / 2);
+  wbox(ceil, x0 + 2, x1 - 2, y0 + 2, y1 - 2, z - .2, z, M.slot, { cast: false });
+  frameIn(a.ret, z, 2, .6, M.grille);
+  for (let x = x0 + 4.5; x < x1 - 3; x += 3) wbox(ceil, x, x + 1.2, y0 + 2, y1 - 2, z - .5, z - .2, M.grille, { cast: false });
+}
 
 /* ------------------------------------------------------------------ */
 /* Walls with openings (rebuilt when the cut height changes)           */
@@ -1910,7 +1941,7 @@ ceilingTrack('y', 80, 400, 432, [[120, 170], [300, 350]]);
   }
   if (FIX.scale) { wbox(P, 192, 288, 702, 756, 155, 161, M.cabinet); wbox(P, 194, 286, 704, 756, 154.6, 155, M.groove, { cast: false }); wbox(P, 210, 270, 728, 756, 161, 226, M.cabinet); }   // fix 3: 65 cm above the hob
   else { wbox(P, 200, 280, 706, 756, 178, 192, M.steel, { hang: true }); wbox(P, 234, 246, 744, 756, 192, 226, M.steel, { hang: true }); }
-  wbox(P, 30, 484, 722, 756, 226, H, M.cabinet, { hang: true });                  // top row up to the ceiling
+  wbox(P, 30, 484, 722, 756, 226, ceilAt(250, 740), M.cabinet, { hang: true });   // top row up to the bulkhead
   wbox(P, 393, 484, 672, 756, 0, 226, M.cabinet);                                 // French-door fridge
   wbox(P, 396, 438, 670, 672, 4, 222, M.cabinet); wbox(P, 439, 481, 670, 672, 4, 222, M.cabinet);
   wbox(P, 434, 436.5, 667, 670, 92, 152, M.brass); wbox(P, 441.5, 444, 667, 670, 92, 152, M.brass);
@@ -1999,7 +2030,8 @@ item(1179, 342, 180, toilet);
     m.position.set((cx - OX) * S, cz * S, (cy - OY) * S); m.castShadow = o.cast !== false; m.receiveShadow = true;
     if (o.hang) m.userData.hang = true; furn.add(m); return m;
   };
-  const box = (x0, x1, y0, y1, z0, z1, mat, o) => wbox(furn, x0, x1, y0, y1, z0, z1, mat, o);
+  // the built-ins go up to the lowered ceiling; a part that starts above it is left out
+  const TOP = ceilAt(1000, 400), box = (x0, x1, y0, y1, z0, z1, mat, o) => z0 < TOP && wbox(furn, x0, x1, y0, y1, z0, Math.min(z1, TOP), mat, o);
 
   // laundry tower, 72 wide x 65 deep, to the ceiling
   box(963, 1028, 330, 332, 0, 269.5, M.cabinet); box(963, 1028, 400, 402, 0, 269.5, M.cabinet);
@@ -2023,8 +2055,6 @@ item(1179, 342, 180, toilet);
   for (const z of [202, 236]) box(965, 1026, 334.2, 397.8, z, z + 2.5, M.cabinet);
   for (const z of [202, 236, 266]) box(1018, 1022, 336, 396, z - .5, z, M.ledWarm, { cast: false });
   box(970, 1012, 337, 365, 204.5, 222, M.rattan); box(974, 1008, 370, 394, 204.5, 211, A.towel); box(974, 1008, 370, 394, 211, 217.5, A.towelSand); box(974, 1008, 370, 394, 217.5, 224, A.towel);
-  box(970, 1012, 368, 396, 238.5, 256, M.rattan);
-  for (const y of [343, 356]) { wcyl(furn, 995, y, 5.2, 5.2, 238.5, 251, M.porcelain); wcyl(furn, 995, y, 5.4, 5.4, 251, 253, M.oakFine); }
 
   // tall cabinet, 55 x 60: drawers, a lit niche, a door
   box(963, 1023, 402, 404, 0, 269.5, M.cabinet); box(963, 1023, 455, 457, 0, 269.5, M.cabinet);
@@ -2051,7 +2081,7 @@ item(1179, 342, 180, toilet);
   for (const [y, h, m] of [[468, 18, A.amber], [476, 15, A.towel]]) { wcyl(furn, 984, y, 3.3, 3.3, 87, 87 + h, m); wcyl(furn, 984, y, .6, .6, 87 + h, 91 + h, M.black, { cast: false }); }
   wcyl(furn, 990, 549, 6, 5, 87, 96, M.pot); wcyl(furn, 990, 549, 3, 6.5, 96, 104, M.leaves2);
   rod('x', 964.9, 507, 152, 32.5, 1.4, M.black, { seg: 48, hang: true }); rod('x', 965.8, 507, 152, 31, .6, M.mirror, { seg: 48, hang: true, cast: false });
-  wcyl(furn, 982, 551, .25, .25, 172, H, M.black, { seg: 6, cast: false, hang: true }); wcyl(furn, 982, 551, 4, 4, H - 1.2, H, M.black, { cast: false, hang: true });
+  wcyl(furn, 982, 551, .25, .25, 172, TOP, M.black, { seg: 6, cast: false, hang: true }); wcyl(furn, 982, 551, 4, 4, TOP - 1.2, TOP, M.black, { cast: false, hang: true });
   wcyl(furn, 982, 551, 1.8, 1.8, 168, 172, M.black, { hang: true }); wcyl(furn, 982, 551, 1.5, 1.5, 124, 168, M.ledWarm, { hang: true, cast: false });
   wcyl(furn, 982, 551, 1.8, 1.8, 121, 124, M.black, { hang: true });
 
@@ -2066,8 +2096,8 @@ item(1179, 342, 180, toilet);
   box(1124.5, 1125.5, 484, 562, 56, 200, M.glass, { cast: false }); box(1123.5, 1126.5, 562, 564, 56, 200, M.chrome);
 
   obstacles.push([963, 1028, 330, 402], [963, 1023, 402, 457], [963, 1015, 457, 564], [1028, 1066, 271, 309]);
-  furnRect('מגדל כביסה', [963, 1028, 330, 402], 270, { w: 72, d: 65, txt: '72 × 65 × 270 · מכונה ומייבש 60 × 60' });
-  furnRect('ארון גבוה', [963, 1023, 402, 457], 270, { w: 55, d: 60 });
+  furnRect('מגדל כביסה', [963, 1028, 330, 402], TOP, { w: 72, d: 65, txt: `72 × 65 × ${TOP} · מכונה ומייבש 60 × 60` });
+  furnRect('ארון גבוה', [963, 1023, 402, 457], TOP, { w: 55, d: 60 });
   furnRect('משטח עץ וכיור', [963, 1015, 457, 564], 87, { w: 107, d: 52, txt: '107 × 52 · גובה 87 · כיור 46 × 34' });
   furnRect('סל כביסה', [1028, 1066, 271, 309], 50, { round: true });
 }
@@ -2141,7 +2171,7 @@ mirror(627.5, 630, 931, 979, 108, 182);
 // shoe cabinet opposite the front door and the hall console removed; a full-length mirror by the door instead,
 // and a full-height 40 cm closet on the bedroom-side wall of the wide hall, from the dining area to kids' room 2
 mirror(509, 511, 712, 772, 30, 200);
-rectItem([660, 852, 519, 559], 'S', (g, w, d) => hallCloset(g, w, d, H - 1));
+rectItem([660, 852, 519, 559], 'S', (g, w, d) => hallCloset(g, w, d, ceilAt(756, 539) - .5));
 art(734, 834, 686.5, 688.5, 128, 196, 5);
 art(1000, 1080, 686.5, 688.5, 130, 190, 3);
 item(980, 604, 0, g => plant(g), true);
@@ -2374,12 +2404,13 @@ const shadowsDirty = () => { renderer.shadowMap.needsUpdate = true; };
 const WARM = 0xffc98f, LAMPS = [];
 const trimMat = std(0xffffff, 0.4, 0, { emissive: 0xfff1dc, emissiveIntensity: 0 });
 function downlight(x, y, k = 1) {
-  const L = new THREE.SpotLight(WARM, 0, 7, 42 * deg, 0.75, 2);
-  L.position.set((x - OX) * S, (H - 2) * S, (y - OY) * S); L.target.position.set(L.position.x, 0, L.position.z);
+  const L = new THREE.SpotLight(WARM, 0, 7, 42 * deg, 0.75, 2), c = ceilAt(x, y);
+  L.position.set((x - OX) * S, (c - 2) * S, (y - OY) * S); L.target.position.set(L.position.x, 0, L.position.z);
   scene.add(L, L.target); LAMPS.push({ L, k: 7.5 * k });
-  wcyl(furn, x, y, 4.5, 4.5, H - .6, H, trimMat, { cast: false });
+  wcyl(furn, x, y, 4.5, 4.5, c - .6, c, trimMat, { cast: false });
 }
 function bulb(x, y, z, k = 1, dist = 6, zone = 'living') {
+  z = Math.min(z, ceilAt(x, y) - 8);
   const L = new THREE.PointLight(WARM, 0, dist, 2);
   L.position.set((x - OX) * S, z * S, (y - OY) * S); scene.add(L); LAMPS.push({ L, k: 4 * k, zone });
 }
@@ -3195,6 +3226,42 @@ for (const b of BEDS) {
   el.innerHTML = `<b>מיטה <bdi dir="ltr">${b.size}</bdi></b>`;
   const o = new THREE.CSS2DObject(el); o.position.set((b.x - OX) * S, 0.75, (b.y - OY) * S); scene.add(o);
 }
+// ceiling plan for the view from above: the lowered ceilings, the two units, their ducts and where the air comes out
+const ceilPlan = new THREE.Group(); ceilPlan.visible = false; scene.add(ceilPlan);
+const ceilTags = [];
+let ceilOn = params.has('ceil');
+{
+  const basic = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+  const flat = (x0, x1, y0, y1, dz, mat) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * S, (y1 - y0) * S), mat);
+    m.rotation.x = -Math.PI / 2; m.position.set(((x0 + x1) / 2 - OX) * S, dz * S, ((y0 + y1) / 2 - OY) * S);
+    m.renderOrder = dz === 0 ? 3 : dz < 1 ? 4 : 5; ceilPlan.add(m); return m;   // zones, then ducts, then the parts
+  };
+  const tag = (x, y, html, cls = 'tag') => {
+    const el = document.createElement('div'); el.className = cls; el.innerHTML = html;
+    const o = new THREE.CSS2DObject(el); o.position.set((x - OX) * S, .05, (y - OY) * S); ceilPlan.add(o); ceilTags.push(o);
+  };
+  const hall = basic(0x5b9bd5, .45), deep = basic(0x2a5fa8, .6), duct = basic(0xd9822b, .95), dark = basic(0x1f2326, .95), grey = basic(0x8b949a, .95), unit = basic(0x3b4347, .92);
+  for (const [x0, x1, y0, y1, z] of GYP) flat(x0, x1, y0, y1, 0, z < 250 ? deep : hall);
+  const DUCTS = [[1035, 385, 680, 385], [680, 385, 680, 305], [680, 305, 600, 305], [903, 385, 903, 300], [1085, 420, 1085, 640], [1085, 640, 1385, 640], [1250, 640, 1250, 345],
+    [525, 965, 570, 965], [570, 965, 570, 660], [570, 718, 60, 718], [570, 860, 420, 860]];
+  for (const [ax, ay, bx, by] of DUCTS) flat(Math.min(ax, bx) - 8, Math.max(ax, bx) + 8, Math.min(ay, by) - 8, Math.max(ay, by) + 8, .5, duct);
+  const arrow = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(-.13, -.22), new THREE.Vector2(.13, -.22)]));
+  for (const d of DIFF) {
+    const m = (d.a0 + d.a1) / 2;
+    if (d.ax === 'x') flat(d.a0, d.a1, d.at - 4, d.at + 4, 1, dark); else flat(d.at - 4, d.at + 4, d.a0, d.a1, 1, dark);
+    const a = new THREE.Mesh(arrow, dark); a.rotation.x = -Math.PI / 2;
+    a.rotation.z = d.ax === 'x' ? (d.dir < 0 ? 0 : Math.PI) : (d.dir < 0 ? Math.PI / 2 : -Math.PI / 2);
+    const [px, py] = d.ax === 'x' ? [m, d.at + d.dir * 40] : [d.at + d.dir * 40, m];
+    a.position.set((px - OX) * S, S, (py - OY) * S); a.renderOrder = 5; ceilPlan.add(a);
+  }
+  for (const a of AC) {
+    flat(...a.unit, 1.2, unit); flat(...a.ret, 1, grey);
+    const [x0, x1, y0, y1] = a.unit, z = ceilAt((x0 + x1) / 2, (y0 + y1) / 2);
+    tag(...a.tag, `<b>${a.name}</b><span>${a.where} · תקרה ${z} · ${a.serves}</span>`);
+  }
+  tag(760, 600, '<b>תקרת גבס 255</b>', 'tag minor');
+}
 // what the cut-away hides: anything hung on walls or ceiling, or starting above the cut.
 // The furniture is merged per material first (see mergeStatic), keeping those two kinds of part apart.
 const cutHide = [];
@@ -3216,6 +3283,8 @@ function sceneFor(m) {
   const capH = inside || !cutOn ? H : CUT;
   if (capH !== curCap) { buildWalls(capH); doorHeights(capH); markGlass(); curCap = capH; }
   for (const o of cutHide) o.visible = capH === H;
+  ceilPlan.visible = !inside && ceilOn; ceilPlan.position.y = (capH + 2) * S;
+  for (const t of ceilTags) t.visible = ceilPlan.visible;
   shadowsDirty(); envDirty = true;
 }
 function frameView() {   // keep the model centred in the space the panel leaves free
@@ -3269,6 +3338,8 @@ $('#mWalk').onclick = () => setMode('walk');
 $('#vTop').onclick = () => flyOrbit(phone() ? V3(-0.01, 42, 0.6) : V3(0, 25, 0.61), V3(0, 0, 0.6));
 $('#vAngle').onclick = () => flyOrbit(...HOME());
 $('#vCut').onclick = () => { cutOn = !cutOn; pressed($('#vCut'), cutOn); $('#vCut').textContent = cutOn ? 'קירות חתוכים' : 'קירות מלאים'; sceneFor('orbit'); };
+$('#vCeil').onclick = () => { ceilOn = !ceilOn; pressed($('#vCeil'), ceilOn); $('#ceilHint').hidden = !ceilOn; sceneFor('orbit'); };
+pressed($('#vCeil'), ceilOn); $('#ceilHint').hidden = !ceilOn;
 $('#vLabels').onclick = () => { showLabels = !showLabels; pressed($('#vLabels'), showLabels); labelRenderer.domElement.hidden = !showLabels || mode !== 'orbit'; };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (mode === 'orbit') scene.background = themeBg(); drawMiniBase(); });
 
