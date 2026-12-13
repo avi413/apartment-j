@@ -764,7 +764,6 @@ for (const [x0, x1, y0, y1, h] of gypsumZones) {
   }
 }
 /* merge the ceiling group once so walk mode costs ~2 draw calls instead of 30+ */
-ceil.visible = true; mergeStatic(ceil); ceil.visible = false;
 
 /* ------------------------------------------------------------------ */
 /* Walls with openings (rebuilt when the cut height changes)           */
@@ -874,6 +873,7 @@ function buildWalls(capH) {
   }
   mergeStatic(wallGroup);
 }
+ceil.visible = true; mergeStatic(ceil); ceil.visible = false;
 const SIGHT = [];   // full-height wall parts, for hiding measure labels behind walls
 for (const w of WALLS) {
   pieces(w, H, (x0, x1, y0, y1, z0, z1) => { if (z0 === 0) { obstacles.push([x0, x1, y0, y1]); if (z1 > 200 && w.lobby !== 'car') SIGHT.push([x0, x1, y0, y1]); } });
