@@ -461,6 +461,41 @@ for (const [x0, x1, y0, y1] of FOOT) {
   m.rotation.x = Math.PI / 2; m.position.set(((x0 + x1) / 2 - OX) * S, H * S, ((y0 + y1) / 2 - OY) * S);
   m.receiveShadow = true; ceil.add(m);
 }
+/* Lowered gypsum ceilings (תקרות גבס מונמכות) per plan markings        */
+const GYP_MAT = new THREE.MeshStandardMaterial({ color: 0xf0ede8, roughness: 0.9, side: THREE.DoubleSide });
+const gypsumZones = [
+  // [x0, x1, y0, y1, height_cm]
+  // מבואה ומסדרון H=255
+  [658, 963, 519, 688, 255],
+  [963, 1298, 579, 688, 255],
+  [1203, 1298, 494, 579, 255],
+  [509, 630, 688, 882, 255],
+  // רחצה ילדים H=255
+  [668, 843, 330, 509, 255],
+  // חדר רחצה (ראשי) H=238
+  [1022, 1193, 247, 330, 238],
+  [963, 1193, 330, 564, 238],
+  // מקלחת (הורים) H=236
+  [400, 630, 892, 1071, 236],
+];
+for (const [x0, x1, y0, y1, h] of gypsumZones) {
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * S, (y1 - y0) * S), GYP_MAT);
+  panel.rotation.x = Math.PI / 2;
+  panel.position.set(((x0 + x1) / 2 - OX) * S, h * S, ((y0 + y1) / 2 - OY) * S);
+  panel.receiveShadow = true; ceil.add(panel);
+  const drop = H - h;
+  if (drop > 0) {
+    const fasciaM = new THREE.MeshStandardMaterial({ color: 0xf0ede8, roughness: 0.9 });
+    for (const [fx0, fx1, fy0, fy1] of [
+      [x0, x1, y0 - 1, y0],
+      [x0, x1, y1, y1 + 1],
+      [x0 - 1, x0, y0, y1],
+      [x1, x1 + 1, y0, y1],
+    ]) {
+      wbox(ceil, fx0, fx1, fy0, fy1, h, H, fasciaM);
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /* Walls with openings (rebuilt when the cut height changes)           */
