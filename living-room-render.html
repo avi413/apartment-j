@@ -3143,8 +3143,8 @@ function goGround(x, y, yaw) {
 }
 function goTower() { if (ride) return; stopTour(); stopWalking(); if (LV.ground) setLevel(false); BLD.wantFar = true; setMode('orbit'); }
 $('#bTower').onclick = goTower;
-$('#bStreet').onclick = () => goGround(-700, 1260, -1.5708);      // on Hankin St. (east), facing the residents' entrance
-$('#bLobby').onclick = () => goGround(1000, 1260, Math.PI / 2 * 0 + 1.5708);
+$('#bStreet').onclick = () => goGround(-700, 690, -1.5708);      // on Hankin St. (east), facing the residents' entrance
+$('#bLobby').onclick = () => goGround(640, 700, -1.745);
 $('#bFlat').onclick = () => { if (ride) return; BLD.wantFar = false; setLevel(false); setMode('walk'); setShotNow(state.shot); };
 const aptTag = $('#aptTag'), aptEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16.79, 3.45, 13.2)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
 aptEdges.position.set((839.5 - OX) * S, 1.52, (432 - OY) * S + 0.0); aptEdges.renderOrder = 10; aptEdges.visible = false; scene.add(aptEdges);
@@ -3444,7 +3444,7 @@ function drawGroundMap(g) {
   const X = x => mmOX + x * mmS, Y = y => mmOY + y * mmS, R = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(x0), Y(y0), (x1 - x0) * mmS, (y1 - y0) * mmS); };
   const [sx0, sx1, sy0, sy1] = BLD.SITE, P = BLD.PODIUM, C = BLD.CORE, Lb = BLD.LOBBY;
   R(sx0, sx1, sy0, sy1, 'rgba(160,150,135,.16)'); R(-1040, -300, sy0, sy1, 'rgba(70,74,76,.45)'); R(sx0, sx1, 2600, 3300, 'rgba(70,74,76,.45)');
-  R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); R(Lb.x0, Lb.x1, Lb.y0, Lb.y1 + 20, 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
+  R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); for (const r of BLD.HALL.concat([[BLD.VEST.x0, BLD.VEST.x1, BLD.VEST.y0, BLD.VEST.y1]])) R(r[0], r[1], r[2], r[3], 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif';
   g.fillText('צפון ↓', X(sx1) - 40, Y(sy0) + 14);
   g.fillText('רח׳ חנקין', X(-1040) + 4, Y(sy1) - 8);
