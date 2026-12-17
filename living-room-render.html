@@ -510,7 +510,7 @@ const OUTDOOR_MATS = [];
   // podium's west line and its roof is +100.5 m (our roof +103.5 m); Dganya 4 is ~49 m south of it (Google Maps pins). Plan +x is north.
   const RX = x => (x - OX) * S, RZ = y => (y - OY) * S;
   block(RX(270), RZ(-6760), 40, 17, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));    // grey, Dganya 2
-  block(RX(-4600), RZ(-8260), 32, 17, GROUND_Y, GROUND_Y + 102.4, new THREE.Color('#eeeae2'));   // white, Dganya 4 (height assumed)
+  block(RX(-4600), RZ(-8260), 32, 17, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));    // white, Dganya 4: two storeys (~6.8 m) lower than Dganya 2
   block(RX(6400), RZ(1200), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));       // beige, across Ha-Histadrut St. to the north
 
   // neighbourhood
