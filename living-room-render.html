@@ -157,6 +157,13 @@ body.touring .stick{display:none!important}
 body.walk-joy #doorBtn{bottom:calc(env(safe-area-inset-bottom, 0px) + 172px)}
 body.walk-joy #doorBtn kbd{display:none}
 body.touring #doorBtn,body.capture #doorBtn{display:none!important}
+#liftHud{position:fixed;inset:0;z-index:30;pointer-events:none;display:none;align-items:center;justify-content:flex-start;flex-direction:column;padding-top:9vh;color:#fff;font-family:var(--f-body)}
+#liftHud.show{display:flex}
+#liftHud .fade{position:absolute;inset:0;background:#000;opacity:0}
+#liftHud .box{position:relative;min-width:150px;text-align:center;padding:14px 26px;border-radius:18px;background:rgba(10,14,13,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25)}
+#liftHud .n{font:700 64px/1 ui-monospace,monospace;letter-spacing:2px}
+#liftHud .l{font:500 14px var(--f-body);opacity:.85;margin-top:6px}
+#aptTag{position:absolute;z-index:8;pointer-events:none;display:none;transform:translate(-50%,-100%);padding:6px 12px;border-radius:999px;background:var(--accent);color:#fff;font:600 13px var(--f-body);white-space:nowrap;box-shadow:0 2px 12px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -194,6 +201,16 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
       </dl>
       <p class="hint" id="walkHint">לחיצה על זווית מעבירה אליה. החצים מתחילים ללכת מהמקום שבו אתם עומדים.</p>
     </div>
+    <section>
+      <h2>הבניין והרחוב</h2>
+      <div class="chips" role="group" aria-label="הבניין והרחוב">
+        <button class="chip" id="bTower" type="button">מבט על הבניין</button>
+        <button class="chip" id="bStreet" type="button">ברחוב חנקין</button>
+        <button class="chip" id="bLobby" type="button">לובי הכניסה</button>
+        <button class="chip" id="bFlat" type="button">לדירה · קומה 26</button>
+      </div>
+      <p class="hint">הבניין נבנה לפי תוכניות המכירה של חנקין-חולון: קווי המתאר, המרפסות וגובה הקומות. החזית והלובי בקומת הקרקע סכמטיים. מהרחוב נכנסים ללובי, ובמעלית (E) עולים לדירה.</p>
+    </section>
     <section>
       <h2>פינת האוכל</h2>
       <div class="chips" role="group" aria-label="פינת האוכל">
@@ -239,11 +256,15 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
   <div class="stick" id="joyMove" aria-hidden="true"><b>הליכה</b><i></i></div>
   <div class="stick" id="joyLook" aria-hidden="true"><b>הסתכלות</b><i></i></div>
   <button id="doorBtn" type="button"><kbd>E</kbd><span></span></button>
+  <div id="aptTag">דירה 126 · קומה 26</div>
+  <div id="liftHud"><div class="fade"></div><div class="box"><div class="n">0</div><div class="l"></div></div></div>
   <div id="veil">מכין את ההדמיה…</div>
   <div id="nogl" hidden><p>הדפדפן הזה לא מאפשר WebGL, ולכן אי אפשר להציג את ההדמיה. נסו לפתוח את הדף בדפדפן אחר.</p></div>
 </div>
 
 <script src="lib/three-r160.js"></script>
+<script src="lib/building-data.js"></script>
+<script src="lib/building.js"></script>
 <script>
 (function () {
 'use strict';
@@ -484,23 +505,13 @@ const OUTDOOR_MATS = [];
     }
     quad(P(-hw, y1, hd), P(hw, y1, hd), P(hw, y1, -hd), P(-hw, y1, -hd), [0, 1, 0], [ROOF, ROOF, ROOF, ROOF], cc.clone().multiplyScalar(.8));
   }
-  // the building the flat belongs to: storeys below and above this one
-  const FP = [[0, 1679, 0, 1093]];
-  for (const [x0, x1, y0, y1] of FP) {
-    const cx = ((x0 + x1) / 2 - OX) * S, cz = ((y0 + y1) / 2 - OY) * S, w = (x1 - x0) * S + 1.2, d = (y1 - y0) * S + 1.2;
-    block(cx, cz, w, d, GROUND_Y, -.34, tints[1]);
-    block(cx, cz, w, d, 3.06, 3.06 + FLR * 4, tints[1]);  // ~4 floors above on a 30-storey tower
-  }
-  // the balconies of the flats below (render 10 floors visible from balcony view)
-  for (let k = 1; k <= 10; k++) {
-    const y = -k * FLR; block((460 - OX) * S, (-114 - OY) * S, 9.2, 2.29, y - .32, y + .16, tints[2]);
-  }
-  // charcoal tower opposite — visible from the balcony and north-facing windows
-  const grayTower = new THREE.Color('#6a7078');
-  const balcEdge = (-229 - OY) * S;   // outer edge of the balcony, metres
-  block((460 - OX) * S - 4, balcEdge - 45 - 11, 44, 22, GROUND_Y, GROUND_Y + 79, grayTower);
-  // second tower to its right (also visible from the living-room windows)
-  block((460 - OX) * S + 40, balcEdge - 60 - 10, 36, 20, GROUND_Y, GROUND_Y + 68, new THREE.Color('#888f96'));
+  // (the building the flat belongs to is built in lib/building.js)
+  // the towers across Hankin St. (south of the building), as in the aerial photo: a grey one opposite the flat, a white one beside it,
+  // and a third across the cross street on the north side. The grey one is 3 m lower than our roof.
+  const RX = x => (x - OX) * S, RZ = y => (y - OY) * S;
+  block(RX(-2700), RZ(-400), 25, 24, GROUND_Y, GROUND_Y + 84.1, new THREE.Color('#9aa0a4'));
+  block(RX(-2700), RZ(-3100), 25, 25, GROUND_Y, GROUND_Y + 86, new THREE.Color('#eeeae2'));
+  block(RX(-2500), RZ(4300), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));
 
   // neighbourhood
   for (let i = 0; i < 230; i++) {
@@ -587,6 +598,11 @@ Object.assign(M, {
   var LOBBY_MATS = { all: [L, L, M.cap, L, L, L], E: [L, w, M.cap, w, w, w], S: [w, w, M.cap, w, L, w], lifts: [L, L, M.cap, L, L, M.lobbyStone], car: [C, C, M.cap, C, C, C] }; }
 for (const m of Object.values(M).flat()) if (m.isMeshStandardMaterial && m.metalness < 0.3) m.envMapIntensity = 0.7;
 
+const LV = { ground: false, base: 0 };    // which level you walk on: the flat (floor 26) or the street and lobby
+const BLD = TOWER.build({ THREE, scene, OX, OY, S, M, DATA: window.BUILDING_DATA, GROUND_Y, LIFTS, outdoor: OUTDOOR_MATS });
+Object.assign(BLD, { farView: false, wantFar: false });
+{ const _cl = cityLit; cityLit = v => { _cl(v); BLD.setNight(v); }; }
+BLD.lobby.visible = false;
 const maxAniso = renderer.capabilities.getMaxAnisotropy();
 function canvasTex(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size;
@@ -2667,7 +2683,7 @@ for (const m of allMats) m.userData.env = m.envMapIntensity ?? 1;
 if (FIX.light) for (const m of allMats) patchAO(m);
 const state = { season: params.get('season') === 'summer' ? 'summer' : 'winter', minutes: +params.get('t') || 11 * 60, shot: Math.min(+params.get('shot') || 0, 3) };
 let envRT = null, envDirty = true, lastEnv = 0, lightNow = null;
-const NORTH = 0;   // rotate here (radians) if the plan's north is not the top of the sheet
+const NORTH = -Math.PI / 2;   // the sheet is turned a quarter: real north is the plan's +x (east side of the sheet), the sea lies to the plan's -y
 
 function applyTime() {
   const s = SEASONS[state.season];
@@ -2742,12 +2758,14 @@ function placeCamera() {
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 function setShotNow(i) {
+  if (LV.ground) setLevel(false);
   const s = SHOTS[i], a = aimFrom(s.p, s.t);
   Object.assign(cam, { x: s.p[0], y: s.p[1], z: s.p[2], yaw: a.yaw, pitch: a.pitch, fov: s.fov });
   state.shot = i; markShot();
 }
 let fly = null;
 function flyToShot(i) {
+  if (LV.ground) setLevel(false);
   if (reduceMotion || CAPTURE) { setShotNow(i); return; }
   const s = SHOTS[i], a = aimFrom(s.p, s.t);
   let yaw = a.yaw; while (yaw - cam.yaw > Math.PI) yaw -= 2 * Math.PI; while (yaw - cam.yaw < -Math.PI) yaw += 2 * Math.PI;
@@ -2855,8 +2873,8 @@ const hhmm = m => { m = Math.round(m); return `${String(Math.floor(m / 60) % 24)
 function roomAt(x, y) { return ROOMS.find(r => r.rects.some(([a, b, c, d]) => x >= a && x <= b && y >= c && y <= d)); }
 let lastRoomName = 'מבואה ומסדרון';
 function captionText() {
-  const moving = tour || walking, r = moving ? roomAt(cam.x, cam.y) : null;
-  if (r) lastRoomName = r.name;
+  const moving = tour || walking, r = moving && !LV.ground ? roomAt(cam.x, cam.y) : null;
+  if (r) lastRoomName = r.name; else if (moving && LV.ground) lastRoomName = BLD.where(cam.x, cam.y);
   const title = moving ? lastRoomName : SHOTS[state.shot].name;
   return { title, sub: `${hhmm(state.minutes)} · ${SEASONS[state.season].label}` };
 }
@@ -2927,6 +2945,7 @@ $('#sSummer').onclick = () => { state.season = 'summer'; applyTime(); };
 // tour + recording
 let recorder = null, chunks = [];
 function startTour(record) {
+  if (LV.ground) setLevel(false);
   if (mode !== 'walk') setMode('walk');
   stopWalking(); fly = null; tour = { t: 0, rec: !!record };
   openAllDoors(true); snapDoors(); applyTime();
@@ -2999,6 +3018,11 @@ let bob = 0, walkZ = 158;
 const MOVE_KEYS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
 function circleRect(px, py, r, [x0, x1, y0, y1]) { const cx = Math.max(x0, Math.min(px, x1)), cy = Math.max(y0, Math.min(py, y1)); return (px - cx) ** 2 + (py - cy) ** 2 < r * r; }
 function blocked(px, py) {
+  if (LV.ground) {
+    if (BLD.blockedAt(px, py)) return true;
+    for (const d of BLD.gdoors) if (d.t < 0.6 && circleRect(px, py, RAD, [d.lift.c0, d.lift.c1, 938, 962])) return true;
+    return false;
+  }
   for (const r of obstacles) if (circleRect(px, py, RAD, r)) return true;
   for (const d of DOORS) if (d.t < 0.6 && circleRect(px, py, RAD, d.rect)) return true;
   if (circleRect(px, py, RAD, DINING.rect()) || (DINING.t > .05 && circleRect(px, py, RAD, DINING.rect2()))) return true;
@@ -3035,7 +3059,7 @@ let nearDoor = null, doorKey = '';
 function doorInReach() {
   const fx = -Math.sin(cam.yaw), fy = -Math.cos(cam.yaw);
   let best = null, bd = 1e9;
-  for (const d of DOORS) {
+  for (const d of LV.ground ? BLD.gdoors : DOORS) {
     if (d.sub) continue;
     const dx = d.mid[0] - cam.x, dy = d.mid[1] - cam.y, dist = Math.hypot(dx, dy);
     if (dist > 150 || (dist > 70 && (dx * fx + dy * fy) / dist < 0.4)) continue;
@@ -3044,7 +3068,8 @@ function doorInReach() {
   return best;
 }
 function toggleNearDoor() {
-  const d = nearDoor; if (!d) return;
+  const d = nearDoor; if (!d || ride) return;
+  if (d.kind === 'lift') { startRide(d); return; }
   const open = d.target <= 0.5;
   if (!open && doorSet(d).some(e => circleRect(cam.x, cam.y, RAD + 4, e.rect))) return;   // standing in the doorway: don't shut it on yourself
   if (!walking) startWalking();
@@ -3053,14 +3078,84 @@ function toggleNearDoor() {
 const doorBtn = $('#doorBtn'), doorLbl = doorBtn.querySelector('span');
 doorBtn.addEventListener('click', e => { e.stopPropagation(); toggleNearDoor(); });
 function updateDoorPrompt() {
-  nearDoor = mode === 'walk' && !tour && !CAPTURE ? doorInReach() : null;
+  nearDoor = mode === 'walk' && !tour && !CAPTURE && !ride ? doorInReach() : null;
   const key = nearDoor ? nearDoor.name + (nearDoor.target > 0.5 ? ':open' : ':shut') : '';
   if (key === doorKey) return;
   doorKey = key; doorBtn.classList.toggle('show', !!nearDoor);
   if (!nearDoor) return;
   const verb = nearDoor.target > 0.5 ? 'סגירת' : 'פתיחת';
-  doorLbl.textContent = nearDoor.name === 'דלת הכניסה' ? `${verb} דלת הכניסה` : nearDoor.kind === 'lift' ? `${verb} ${nearDoor.call} · ${nearDoor.name}`
+  doorLbl.textContent = nearDoor.name === 'דלת הכניסה' ? `${verb} דלת הכניסה` : nearDoor.kind === 'lift' ? (LV.ground ? `עלייה לדירה 126 · קומה 26 · ${nearDoor.name}` : `ירידה ללובי הכניסה · ${nearDoor.name}`)
     : nearDoor.call ? `${verb} ${nearDoor.call}` : `${verb} הדלת · ${nearDoor.name}`;
+}
+/* ---- levels, the lift ride, and the street ---- */
+function setLevel(ground) {
+  LV.ground = ground; LV.base = ground ? BLD.levelBase : 0;
+  BLD.lobby.visible = true; doorKey = ''; lastCap = ''; lastRoomName = ground ? 'לובי הכניסה' : 'לובי קומתי';
+  walkZ = cam.z = 158 + LV.base; drawMiniBase();
+}
+const liftHud = $('#liftHud'), liftN = liftHud.querySelector('.n'), liftL = liftHud.querySelector('.l'), liftFade = liftHud.querySelector('.fade');
+let ride = null;
+const wrapTo = (a, b) => { while (b - a > Math.PI) b -= 2 * Math.PI; while (b - a < -Math.PI) b += 2 * Math.PI; return b; };
+function startRide(d) {
+  if (ride) return;
+  const L = d.lift, n = L.n;
+  if (!walking) startWalking();
+  const down = !LV.ground;
+  ride = { d, L, n, down, ph: 'in', t: 0, a: { x: cam.x, y: cam.y, yaw: cam.yaw }, carY: (L.y0 + L.y1) / 2 + 12, dur: 7 };
+  d.target = 1;
+}
+function rideTick(dt) {
+  if (!ride) return false;
+  const r = ride, cx = (r.L.c0 + r.L.c1) / 2; r.t += dt;
+  const car = () => { cam.x = cx; cam.y = r.carY; cam.z = 158 + LV.base; walkZ = cam.z; };
+  if (r.ph === 'in') {                       // line up with the doors, step in, turn round
+    const k1 = Math.min(1, r.t / .6), k2 = Math.max(0, Math.min(1, (r.t - .6) / 1.2)), k3 = Math.max(0, Math.min(1, (r.t - 1.8) / .8));
+    cam.x = r.a.x + (cx - r.a.x) * ease3(k1);
+    cam.y = r.a.y + (r.carY - r.a.y) * ease3(k2);
+    const yaw1 = r.a.yaw + (wrapTo(r.a.yaw, Math.PI) - r.a.yaw) * ease3(Math.min(1, r.t / .9));
+    cam.yaw = k3 > 0 ? Math.PI * (1 - ease3(k3)) : yaw1;
+    if (r.t >= 2.7) { r.ph = 'close'; r.t = 0; r.d.target = 0; }
+  } else if (r.ph === 'close') {
+    car(); cam.yaw = 0; cam.pitch *= .9;
+    if (r.t >= 1.3) { r.ph = 'go'; r.t = 0; liftHud.classList.add('show'); r.swapped = false; }
+  } else if (r.ph === 'go') {
+    const k = Math.min(1, r.t / r.dur), e = k * k * (3 - 2 * k);
+    const fl = r.down ? Math.round(26 - 26 * e) : Math.round(26 * e);
+    liftN.textContent = fl === 0 ? 'קרקע' : fl; liftL.textContent = r.down ? 'יורדים ללובי הכניסה' : 'עולים לדירה 126';
+    liftFade.style.opacity = Math.max(0, 1 - Math.abs(r.t - r.dur * .5) / .35);
+    if (!r.swapped && r.t >= r.dur * .5) {
+      r.swapped = true; r.d.t = r.d.target = 0; if (r.d.ground) BLD.poseGround(r.d); else poseDoor(r.d);
+      setLevel(r.down); r.d = r.down ? BLD.gdoors[r.n - 1] : DOORS.find(x => x.kind === 'lift' && x.lift.n === r.n);
+    }
+    car(); cam.yaw = 0; if (!reduceMotion) { cam.y += Math.sin(r.t * 38) * .25; cam.z += Math.sin(r.t * 27) * .35; }
+    if (r.t >= r.dur) { r.ph = 'open'; r.t = 0; r.d.target = 1; liftFade.style.opacity = 0; liftHud.classList.remove('show'); liftN.textContent = '0'; }
+  } else if (r.ph === 'open') {
+    car(); cam.yaw = 0;
+    if (r.t >= 1.2) ride = null;
+  }
+  return true;
+}
+function goGround(x, y, yaw) {
+  if (ride) return;
+  stopTour(); BLD.wantFar = false; setMode('walk'); stopWalking();
+  setLevel(true); Object.assign(cam, { x, y, z: 158 + LV.base, yaw, pitch: -0.02, fov: 66 }); walkZ = cam.z; fly = null; startWalking();
+  setMode('walk'); markShot();
+}
+function goTower() { if (ride) return; stopTour(); stopWalking(); if (LV.ground) setLevel(false); BLD.wantFar = true; setMode('orbit'); }
+$('#bTower').onclick = goTower;
+$('#bStreet').onclick = () => goGround(700, 2520, -0.73);
+$('#bLobby').onclick = () => goGround(1040, 1850, -0.28);
+$('#bFlat').onclick = () => { if (ride) return; BLD.wantFar = false; setLevel(false); setMode('walk'); setShotNow(state.shot); };
+const aptTag = $('#aptTag'), aptEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16.79, 3.05, 13.2)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
+aptEdges.position.set((839.5 - OX) * S, 1.52, (432 - OY) * S + 0.0); aptEdges.renderOrder = 10; aptEdges.visible = false; scene.add(aptEdges);
+const _v = new THREE.Vector3();
+function aptTagStep() {
+  const on = mode === 'orbit' && BLD.farView; aptEdges.visible = on;
+  if (!on) { aptTag.style.display = 'none'; return; }
+  _v.set(aptEdges.position.x, 3.4, aptEdges.position.z).project(camera);
+  const vis = _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05;
+  aptTag.style.display = vis ? 'block' : 'none';
+  if (vis) { aptTag.style.left = ((_v.x + 1) / 2 * stage.clientWidth) + 'px'; aptTag.style.top = ((1 - _v.y) / 2 * stage.clientHeight) + 'px'; }
 }
 function updateWalk(dt) {
   const k = keysDown;
@@ -3077,7 +3172,7 @@ function updateWalk(dt) {
   if (dy && (stuck || !blocked(cam.x, cam.y + dy))) cam.y += dy;
   const moving = Math.hypot(dx, dy) > 0.01;
   bob = moving && !reduceMotion ? bob + dt * 8 : bob * 0.9;
-  walkZ += (158 - walkZ) * Math.min(1, dt * 3);
+  walkZ += (158 + LV.base - walkZ) * Math.min(1, dt * 3);
   cam.z = walkZ + Math.sin(bob) * 1.1;
   cam.fov += (66 - cam.fov) * Math.min(1, dt * 2);
 }
@@ -3209,8 +3304,8 @@ const outdoorMeshes = [];
 scene.traverse(o => { if (o.isMesh && OUTDOOR_MATS.includes(o.material)) outdoorMeshes.push(o); });
 const themeBg = () => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#cfd6d8');
 function sceneFor(m) {
-  const inside = m === 'walk';
-  ceil.visible = inside; sky.visible = inside;
+  const inside = m === 'walk' || BLD.farView;     // walking, or the whole tower seen from outside
+  ceil.visible = inside; sky.visible = inside; BLD.lobby.visible = inside;
   for (const o of outdoorMeshes) o.visible = inside;
   scene.background = inside ? null : themeBg();
   const capH = inside || !cutOn ? H : CUT;
@@ -3238,8 +3333,12 @@ function orbitStep(dt) {
   controls.update();
   labelRenderer.domElement.classList.toggle('near', camera.position.distanceTo(controls.target) < 15.5);
 }
+const TOWER_VIEW = () => phone() ? [V3(40, 20, -170), V3(8, -42, 8)] : [V3(32, 24, -125), V3(8, -44, 8)];
 function setMode(m, at) {
   if (CAPTURE) m = 'walk';
+  BLD.farView = m === 'orbit' && BLD.wantFar; BLD.wantFar = false;
+  if (m === 'orbit') { if (LV.ground) setLevel(false); controls.minDistance = BLD.farView ? 12 : 3; controls.maxDistance = BLD.farView ? 700 : 60; }
+  if (m === 'walk' && at && LV.ground) setLevel(false);
   const was = mode; mode = m;
   const walk = m === 'walk';
   if (walk && was === 'orbit' && controls.enabled) savedOrbit = { p: camera.position.clone(), t: controls.target.clone() };
@@ -3247,7 +3346,7 @@ function setMode(m, at) {
   pressed($('#mOrbit'), !walk); pressed($('#mWalk'), walk);
   $('#orbitBox').hidden = walk; $('#walkBox').hidden = !walk;
   $('#minimap').hidden = !walk; $('#caption').hidden = !walk;
-  labelRenderer.domElement.hidden = walk || !showLabels;
+  labelRenderer.domElement.hidden = walk || !showLabels || BLD.farView;
   controls.enabled = !walk; otween = null;
   sceneFor(m);
   if (walk) {
@@ -3256,7 +3355,7 @@ function setMode(m, at) {
     else if (!tour && !walking) { openAllDoors(false); setShotNow(state.shot); }
   } else {
     stopTour(); stopWalking(); openAllDoors(true);
-    const [p, t] = savedOrbit ? [savedOrbit.p, savedOrbit.t] : HOME();
+    const [p, t] = BLD.farView ? TOWER_VIEW() : savedOrbit ? [savedOrbit.p, savedOrbit.t] : HOME();
     camera.position.copy(p); controls.target.copy(t);
     camera.fov = 40; camera.updateProjectionMatrix(); controls.update();
   }
@@ -3323,21 +3422,32 @@ function markRoom() {
 }
 
 // minimap while walking; a click on it moves you there
-const mm = $('#minimap'), mctx = mm.getContext('2d'), MB = [-30, 2160, -240, 1590];
+const mm = $('#minimap'), mctx = mm.getContext('2d'), MB0 = [-30, 2160, -240, 1590]; let MB = MB0;
 let mmBase = null, mmS = 1, mmOX = 0, mmOY = 0;
 const FL_COL = { stone: 'rgba(160,150,135,.22)', wood: 'rgba(190,140,80,.32)', tile: 'rgba(110,150,160,.30)', deck: 'rgba(140,105,75,.30)', concrete: 'rgba(120,120,120,.22)', lobby: 'rgba(120,118,112,.30)' };
 function drawMiniBase() {
   if (mm.hidden) return;
+  MB = LV.ground ? BLD.SITE : MB0;
   const dpr = Math.min(devicePixelRatio, 2), w = mm.clientWidth, h = mm.clientHeight;
   mm.width = w * dpr; mm.height = h * dpr;
   mmS = Math.min((w - 16) / (MB[1] - MB[0]), (h - 16) / (MB[3] - MB[2]));
   mmOX = (w - (MB[1] - MB[0]) * mmS) / 2 - MB[0] * mmS; mmOY = (h - (MB[3] - MB[2]) * mmS) / 2 - MB[2] * mmS;
   mmBase = document.createElement('canvas'); mmBase.width = mm.width; mmBase.height = mm.height;
   const g = mmBase.getContext('2d'); g.scale(dpr, dpr);
+  if (LV.ground) { drawGroundMap(g); return; }
   for (const r of ROOMS) { g.fillStyle = FL_COL[r.floor]; for (const [a, b, c, d] of r.rects) g.fillRect(mmOX + a * mmS, mmOY + c * mmS, (b - a) * mmS, (d - c) * mmS); }
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331';
   for (const w2 of WALLS) pieces(w2, H, (x0, x1, y0, y1, z0) => { if (z0 === 0) g.fillRect(mmOX + x0 * mmS, mmOY + y0 * mmS, Math.max(1, (x1 - x0) * mmS), Math.max(1, (y1 - y0) * mmS)); });
   g.fillRect(mmOX, mmOY - 229 * mmS, 920 * mmS, 2); g.fillRect(mmOX, mmOY - 229 * mmS, 2, 229 * mmS); g.fillRect(mmOX + 918 * mmS, mmOY - 229 * mmS, 2, 229 * mmS);
+}
+function drawGroundMap(g) {
+  const X = x => mmOX + x * mmS, Y = y => mmOY + y * mmS, R = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(x0), Y(y0), (x1 - x0) * mmS, (y1 - y0) * mmS); };
+  const [sx0, sx1, sy0, sy1] = BLD.SITE, P = BLD.PODIUM, C = BLD.CORE, Lb = BLD.LOBBY;
+  R(sx0, sx1, sy0, sy1, 'rgba(160,150,135,.16)'); R(-1040, -300, sy0, sy1, 'rgba(70,74,76,.45)'); R(sx0, sx1, 2600, 3300, 'rgba(70,74,76,.45)');
+  R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); R(Lb.x0, Lb.x1, Lb.y0, Lb.y1 + 20, 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif';
+  g.fillText('צפון ←→'.slice(0, 0) + 'N →', X(sx1) - 34, Y(sy0) + 14);
+  g.fillText('רח׳ חנקין', X(-1040) + 4, Y(sy1) - 8);
 }
 function drawMini() {
   if (!mmBase || mm.hidden) return;
@@ -3352,7 +3462,7 @@ function drawMini() {
 }
 mm.addEventListener('click', e => {
   const r = mm.getBoundingClientRect(), x = (e.clientX - r.left - mmOX) / mmS, y = (e.clientY - r.top - mmOY) / mmS;
-  if (roomAt(x, y) && !blocked(x, y)) { stopTour(); cam.x = x; cam.y = y; startWalking(); }
+  if ((LV.ground || roomAt(x, y)) && !blocked(x, y)) { stopTour(); cam.x = x; cam.y = y; startWalking(); }
 });
 
 /* ------------------------------------------------------------------ */
@@ -3570,7 +3680,7 @@ const DBG = { ao: true, post: true, labels: true };
 function renderFrame() {
   bakeEnv(CAPTURE);
   if (mode === 'walk') placeCamera();
-  if (FIX.light && DBG.post) { if (DBG.ao) renderAO(); else AOU.ssaoOn.value = 0; renderPost(); }
+  if (FIX.light && DBG.post) { if (DBG.ao && !BLD.farView) renderAO(); else AOU.ssaoOn.value = 0; renderPost(); }
   else renderer.render(scene, camera);
   if (mode === 'orbit' && showLabels && DBG.labels) labelRenderer.render(scene, camera);
 }
@@ -3590,6 +3700,7 @@ function frame() {
   if (!CAPTURE) govern(raw);
   let doorsMoving = false;
   for (const d of DOORS) if (d.t !== d.target) { d.t = d.target > d.t ? Math.min(d.target, d.t + dt * 1.7) : Math.max(d.target, d.t - dt * 1.7); poseDoor(d); doorsMoving = true; }
+  for (const d of BLD.gdoors) if (d.t !== d.target) { d.t = d.target > d.t ? Math.min(d.target, d.t + dt * 1.7) : Math.max(d.target, d.t - dt * 1.7); BLD.poseGround(d); }
   if (doorsMoving) shadowsDirty();
   if (DINING.t !== DINING.target) { DINING.t = DINING.target > DINING.t ? Math.min(1, DINING.t + dt * .9) : Math.max(0, DINING.t - dt * .9); DINING.pose(); shadowsDirty(); }
   if (timeAnim) {
@@ -3603,13 +3714,14 @@ function frame() {
     $('#prog i').style.width = (100 * tour.t / TOUR.dur).toFixed(2) + '%';
     if (tour.t >= TOUR.dur) stopTour(true);
   } else if (walking) {
-    updateWalk(dt);
+    if (!rideTick(dt)) updateWalk(dt);
   } else if (fly) {
     fly.k = Math.min(1, fly.k + dt / 1.3); const e = ease3(fly.k);
     for (const key of ['x', 'y', 'z', 'yaw', 'pitch', 'fov']) cam[key] = fly.a[key] + (fly.b[key] - fly.a[key]) * e;
     if (fly.k >= 1) fly = null;
   }
   if (mode === 'walk') { drawMini(); markRoom(); }
+  aptTagStep();
   updateDoorPrompt();
   updateCaption();
   renderFrame();
@@ -3699,6 +3811,7 @@ window.APP = {
     return c.toDataURL('image/png');
   },
   guests(v = true) { setGuests(v, true); },
+  building: { goGround, goTower, setLevel, ride: () => startRide(LV.ground ? BLD.gdoors[1] : DOORS.find(x => x.kind === 'lift')), BLD, LV },
   measure({ dims, tape, people: ppl } = {}) { if (dims != null) setMeasure('dims', dims); if (tape != null) setMeasure('tape', tape); if (ppl != null) setMeasure('people', ppl); },
   door(name, open = true) { for (const d of DOORS) if (d.name === name) { d.t = d.target = open ? 1 : 0; poseDoor(d); } shadowsDirty(); },
   tape(a, b) { MEAS.pts = []; MEAS.res = null; renderFrame(); tapeAdd(pickSurface(...a)); tapeAdd(pickSurface(...b)); return MEAS.res && Math.round(MEAS.res.d); },
