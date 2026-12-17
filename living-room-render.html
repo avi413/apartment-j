@@ -506,12 +506,12 @@ const OUTDOOR_MATS = [];
     quad(P(-hw, y1, hd), P(hw, y1, hd), P(hw, y1, -hd), P(-hw, y1, -hd), [0, 1, 0], [ROOF, ROOF, ROOF, ROOF], cc.clone().multiplyScalar(.8));
   }
   // (the building the flat belongs to is built in lib/building.js)
-  // Dganya 2 and 4 stand across Dganya St. to the west (plan -y). From the developer's section: Dganya 2's east face is ~35 m from the
-  // podium's west line and its roof is +100.5 m (our roof +103.5 m); Dganya 4 is ~49 m south of it (Google Maps pins). Plan +x is north.
+  // Dganya 2 and 4 stand across Dganya St. to the west, the side the balconies face (plan +x). Section: Dganya 2's near face is ~35 m
+  // from the building line and its roof is +100.5 m (ours +103.5 m); Dganya 4 is ~49 m south of it (-y), two storeys lower. Plan +y is north.
   const RX = x => (x - OX) * S, RZ = y => (y - OY) * S;
-  block(RX(270), RZ(-6760), 40, 17, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));    // grey, Dganya 2
-  block(RX(-4600), RZ(-8260), 32, 17, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));    // white, Dganya 4: two storeys (~6.8 m) lower than Dganya 2
-  block(RX(6400), RZ(1200), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));       // beige, across Ha-Histadrut St. to the north
+  block(RX(7250), RZ(50), 17, 40, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));       // grey, Dganya 2
+  block(RX(8750), RZ(-4820), 17, 32, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));      // white, Dganya 4
+  block(RX(1400), RZ(6400), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));        // beige, across Ha-Histadrut St. to the north
 
   // neighbourhood
   for (let i = 0; i < 230; i++) {
@@ -548,10 +548,10 @@ const OUTDOOR_MATS = [];
   trees.castShadow = false; trees.receiveShadow = true; scene.add(trees); OUTDOOR_MATS.push(trees.material);
   cityLit = v => { cityMat.emissiveIntensity = v; };
 
-  // Mediterranean sea — to the west, beyond Dganya St. (plan -y)
+  // Mediterranean sea — to the west, the side the balcony faces, beyond Dganya St. (plan +x)
   const seaMat = new THREE.MeshStandardMaterial({ color: 0x3a7cb8, roughness: 0.08, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 3000), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.set(0, GROUND_Y + 3, -2800); scene.add(sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 8000), seaMat);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(2800, GROUND_Y + 3, 0); scene.add(sea);
   OUTDOOR_MATS.push(seaMat);
 })();
 
@@ -2683,7 +2683,7 @@ for (const m of allMats) m.userData.env = m.envMapIntensity ?? 1;
 if (FIX.light) for (const m of allMats) patchAO(m);
 const state = { season: params.get('season') === 'summer' ? 'summer' : 'winter', minutes: +params.get('t') || 11 * 60, shot: Math.min(+params.get('shot') || 0, 3) };
 let envRT = null, envDirty = true, lastEnv = 0, lightNow = null;
-const NORTH = -Math.PI / 2;   // checked against the developer's plans and section: plan +x is north (Ha-Histadrut St.), +y is east (Hankin St.), -y is west (Dganya St., the sea)
+const NORTH = Math.PI;   // the balconies (plan +x) face west, toward Dganya St. and the sea: plan +x is west, +y is north, -x is east (Hankin St.)
 
 function applyTime() {
   const s = SEASONS[state.season];
@@ -3333,7 +3333,7 @@ function orbitStep(dt) {
   controls.update();
   labelRenderer.domElement.classList.toggle('near', camera.position.distanceTo(controls.target) < 15.5);
 }
-const TOWER_VIEW = () => phone() ? [V3(-150, 30, 120), V3(0, -44, -10)] : [V3(-125, 32, 95), V3(0, -45, -18)];
+const TOWER_VIEW = () => phone() ? [V3(-150, 30, -90), V3(8, -44, 8)] : [V3(-125, 30, -70), V3(8, -45, 8)];
 function setMode(m, at) {
   if (CAPTURE) m = 'walk';
   BLD.farView = m === 'orbit' && BLD.wantFar; BLD.wantFar = false;
@@ -3446,9 +3446,8 @@ function drawGroundMap(g) {
   R(sx0, sx1, sy0, sy1, 'rgba(160,150,135,.16)'); R(-1040, -300, sy0, sy1, 'rgba(70,74,76,.45)'); R(sx0, sx1, 2600, 3300, 'rgba(70,74,76,.45)');
   R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); R(Lb.x0, Lb.x1, Lb.y0, Lb.y1 + 20, 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif';
-  g.fillText('→', X(sx1) - 16, Y(sy0) + 14); g.fillText('צפון', X(sx1) - 44, Y(sy0) + 14);        // plan +x is north
-  g.fillText('רח׳ חנקין', X(sx0) + 4, Y(3300) - 6);                                              // the east street (bottom of the map)
-  g.fillText('דגניה', X(sx0) + 4, Y(sy0) + 14);                                                    // west edge (top of the map)
+  g.fillText('צפון ↓', X(sx1) - 40, Y(sy0) + 14);
+  g.fillText('רח׳ חנקין', X(-1040) + 4, Y(sy1) - 8);
 }
 function drawMini() {
   if (!mmBase || mm.hidden) return;
