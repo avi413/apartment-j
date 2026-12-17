@@ -251,7 +251,7 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
       <summary>חדרים</summary>
       <ul id="rooms"></ul>
     </details>
-    <p class="foot">המידות לפי תוכנית האדריכלות (קנ״מ 1:50). חדר ההורים מחולק בקיר חדש לשני חדרי ילדים, ולחדר הילדים הראשון נכנסים בדלת קו אפס מהסלון. קומה 26. גובה תקרה 2.70 מ׳. הצפון בראש התוכנית, ומיקום השמש מחושב לקו הרוחב של מרכז הארץ. הריהוט והנוף להמחשה.</p>
+    <p class="foot">המידות לפי תוכנית האדריכלות (קנ״מ 1:50). חדר ההורים מחולק בקיר חדש לשני חדרי ילדים, ולחדר הילדים הראשון נכנסים בדלת קו אפס מהסלון. קומה 26. גובה תקרה 2.70 מ׳. המרפסת (בראש התוכנית) פונה מערבה לרחוב דגניה, הצפון מימין, ומיקום השמש מחושב לקו הרוחב של מרכז הארץ. הריהוט והנוף להמחשה.</p>
   </aside>
   <canvas id="minimap" hidden aria-label="מפה מוקטנת. לחיצה מעבירה למקום שנבחר"></canvas>
   <button id="showPanel" aria-label="הצג פאנל">☰</button>
@@ -285,8 +285,8 @@ const MOBILE = coarse || Math.min(screen.width, screen.height) < 820;   // phone
 if (CAPTURE) document.body.classList.add('capture');
 
 /* ------------------------------------------------------------------ */
-/* Plan data — centimetres, origin = outer corner of north & west walls */
-/* x grows east (right on the sheet), y grows south (down on the sheet) */
+/* Plan data — centimetres, origin = top-left outer corner of the flat on the sheet */
+/* x grows right on the sheet (true north), y grows down (true east); the balcony (top) faces west */
 /* ------------------------------------------------------------------ */
 // lobby: which faces of the wall are in the floor lobby ('E' east, 'S' south, 'all'); they get the lobby finish
 const W = (x0, x1, y0, y1, open = [], lobby = null) => ({ x0, x1, y0, y1, open, lobby });
@@ -372,8 +372,8 @@ const DOORS = [
   // state when the flat's doors are opened for a walk; `grp`: leaves that open together; `sub`: the half leaf
   { name: 'דלת אש · לובי המעליות', call: 'דלת האש', grp: 'fireW', hinge: [1169, 803], closed: 90, open: -88, w: 80, kind: 'fire', own: true },
   { name: 'דלת אש · לובי המעליות', grp: 'fireW', sub: true, hinge: [1169, 917], closed: -90, open: 0, w: 34, kind: 'fire', own: true },
-  { name: 'דלת אש · מסדרון מזרחי', call: 'דלת האש', grp: 'fireE', hinge: [1955, 795], closed: 90, open: 255, w: 80, kind: 'fire', own: true },
-  { name: 'דלת אש · מסדרון מזרחי', grp: 'fireE', sub: true, hinge: [1955, 909], closed: -90, open: -180, w: 34, kind: 'fire', own: true },
+  { name: 'דלת אש · מסדרון צפוני', call: 'דלת האש', grp: 'fireE', hinge: [1955, 795], closed: 90, open: 255, w: 80, kind: 'fire', own: true },
+  { name: 'דלת אש · מסדרון צפוני', grp: 'fireE', sub: true, hinge: [1955, 909], closed: -90, open: -180, w: 34, kind: 'fire', own: true },
   { name: 'חדר מדרגות', call: 'דלת חדר המדרגות', grp: 'stairW', hinge: [815, 1202], closed: 90, open: 0, w: 80, kind: 'fire', own: true, bar: true },
   { name: 'חדר מדרגות', grp: 'stairW', sub: true, hinge: [815, 1316], closed: -90, open: 0, w: 34, kind: 'fire', own: true, bar: true },
   { name: 'חדר מדרגות', call: 'דלת חדר המדרגות', hinge: [1725, 1338], closed: 90, open: 180, w: 84, kind: 'fire', own: true, bar: true },
@@ -508,12 +508,13 @@ const OUTDOOR_MATS = [];
     quad(P(-hw, y1, hd), P(hw, y1, hd), P(hw, y1, -hd), P(-hw, y1, -hd), [0, 1, 0], [ROOF, ROOF, ROOF, ROOF], cc.clone().multiplyScalar(.8));
   }
   // (the building the flat belongs to is built in lib/building.js)
-  // Dganya 2 and 4 stand across Dganya St. to the west, the side the balconies face (plan +x). Section: Dganya 2's near face is ~35 m
-  // from the building line and its roof is +100.5 m (ours +103.5 m); Dganya 4 is ~49 m south of it (-y), two storeys lower. Plan +y is north.
+  // Compass (developer's ground-floor plan): plan +x is north (Ha-Histadrut St.), +y east (Hankin St.), -y west (Dganya St.), -x south.
+  // Dganya 2 and 4 stand across Dganya St. to the west, the side the balconies face (plan -y). Section: Dganya 2's near face is ~35 m
+  // from the building line and its roof is +100.5 m (ours +103.5 m); Dganya 4 is ~49 m south of it (-x), two storeys lower.
   const RX = x => (x - OX) * S, RZ = y => (y - OY) * S;
-  block(RX(7250), RZ(50), 17, 40, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));       // grey, Dganya 2
-  block(RX(8750), RZ(-4820), 17, 32, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));      // white, Dganya 4
-  block(RX(1400), RZ(6400), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));        // beige, across Ha-Histadrut St. to the north
+  block(RX(1767), RZ(-6973), 40, 17, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));    // grey, Dganya 2
+  block(RX(-3103), RZ(-8473), 32, 17, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));     // white, Dganya 4
+  block(RX(7156), RZ(-163), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));        // beige, across Ha-Histadrut St. to the north
 
   // neighbourhood
   for (let i = 0; i < 230; i++) {
@@ -537,7 +538,12 @@ const OUTDOOR_MATS = [];
   for (let i = 0; i < 2600; i++) { gg.fillStyle = `rgba(${60 + r() * 40 | 0},${80 + r() * 40 | 0},${50 + r() * 30 | 0},.35)`; gg.fillRect(r() * 1024, r() * 1024, 6 + r() * 26, 6 + r() * 26); }
   gg.fillStyle = '#6a6c6b'; for (const p of [180, 610, 880]) { gg.fillRect(p, 0, 34, 1024); gg.fillRect(0, p - 90, 1024, 30); }
   const gt = new THREE.CanvasTexture(gc); gt.wrapS = gt.wrapT = THREE.RepeatWrapping; gt.repeat.set(6, 6); gt.colorSpace = THREE.SRGBColorSpace;
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
+  // the ground, with a hole where the car-park ramp goes down (lib/building.js, RAMP); shape coords are metres, local y = -world z
+  const gShape = new THREE.Shape([[-3000, -3000], [3000, -3000], [3000, 3000], [-3000, 3000]].map(([a, b]) => new THREE.Vector2(a, b)));
+  if (window.TOWER && TOWER.RAMP) { const R = TOWER.RAMP, x0 = (R.x0 - OX) * S, x1 = (R.x1 - OX) * S, z0 = (R.y0 - OY) * S, z1 = (R.y1 - OY) * S;
+    gShape.holes.push(new THREE.Path([[x0, -z1], [x0, -z0], [x1, -z0], [x1, -z1]].map(([a, b]) => new THREE.Vector2(a, b)))); }
+  gt.repeat.set(.001, .001);
+  const ground = new THREE.Mesh(new THREE.ShapeGeometry(gShape), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
   ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND_Y; ground.receiveShadow = true; scene.add(ground); OUTDOOR_MATS.push(ground.material);
   const treeGeo = new THREE.IcosahedronGeometry(1, 1);
   const trees = new THREE.InstancedMesh(treeGeo, new THREE.MeshStandardMaterial({ color: 0x4f6b3f, roughness: 1, flatShading: true }), 420);
@@ -550,10 +556,10 @@ const OUTDOOR_MATS = [];
   trees.castShadow = false; trees.receiveShadow = true; scene.add(trees); OUTDOOR_MATS.push(trees.material);
   cityLit = v => { cityMat.emissiveIntensity = v; };
 
-  // Mediterranean sea — to the west, the side the balcony faces, beyond Dganya St. (plan +x)
+  // Mediterranean sea — to the west, the side the balcony faces, beyond Dganya St. (plan -y)
   const seaMat = new THREE.MeshStandardMaterial({ color: 0x3a7cb8, roughness: 0.08, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(3000, 8000), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.set(2800, GROUND_Y + 3, 0); scene.add(sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 3000), seaMat);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, GROUND_Y + 3, -2800); scene.add(sea);
   OUTDOOR_MATS.push(seaMat);
 })();
 
@@ -2714,7 +2720,7 @@ for (const m of allMats) m.userData.env = m.envMapIntensity ?? 1;
 if (FIX.light) for (const m of allMats) patchAO(m);
 const state = { season: params.get('season') === 'summer' ? 'summer' : 'winter', minutes: +params.get('t') || 11 * 60, shot: Math.min(+params.get('shot') || 0, 3) };
 let envRT = null, envDirty = true, lastEnv = 0, lightNow = null;
-const NORTH = Math.PI;   // the balconies (plan +x) face west, toward Dganya St. and the sea: plan +x is west, +y is north, -x is east (Hankin St.)
+const NORTH = -Math.PI / 2;   // developer's ground-floor plan: plan +x is north (Ha-Histadrut St.), +y east (Hankin St.), -y west: the balconies face west, to Dganya St. and the sea
 
 function applyTime() {
   const s = SEASONS[state.season];
@@ -3174,7 +3180,7 @@ function goGround(x, y, yaw) {
 }
 function goTower() { if (ride) return; stopTour(); stopWalking(); if (LV.ground) setLevel(false); BLD.wantFar = true; setMode('orbit'); }
 $('#bTower').onclick = goTower;
-$('#bStreet').onclick = () => goGround(-700, 690, -1.5708);      // on Hankin St. (east), facing the residents' entrance
+$('#bStreet').onclick = () => goGround(640, 2420, 0);           // on the Hankin St. pavement (east), facing the residents' entrance
 $('#bLobby').onclick = () => goGround(640, 700, -1.745);
 $('#bFlat').onclick = () => { if (ride) return; BLD.wantFar = false; setLevel(false); setMode('walk'); setShotNow(state.shot); };
 const aptTag = $('#aptTag'), aptEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16.79, 3.45, 13.2)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
@@ -3494,16 +3500,23 @@ function markRoom() {
 
 // minimap while walking; a click on it moves you there
 const mm = $('#minimap'), mctx = mm.getContext('2d'), MB0 = [-30, 2160, -240, 1590]; let MB = MB0;
-let mmBase = null, mmS = 1, mmOX = 0, mmOY = 0, mmF = 1;   // mmF = -1 on the street level: map turned 180° so north is up and Hankin St. (east) is on the right, like the sales plan
+let mmBase = null, mmS = 1, mmOX = 0, mmOY = 0, mmRot = false;
+// On the street level the map is drawn like the developer's ground-floor plan: north (plan +x, Ha-Histadrut St.) up,
+// east (plan +y, Hankin St.) on the right, west (Dganya St.) on the left. In the flat it follows the flat's own sheet.
+const MBG = [-1300, 4200, -4200, 3800];
+const toS = (x, y) => mmRot ? [mmOX + y * mmS, mmOY - x * mmS] : [mmOX + x * mmS, mmOY + y * mmS];
+const fromS = (sx, sy) => mmRot ? [(mmOY - sy) / mmS, (sx - mmOX) / mmS] : [(sx - mmOX) / mmS, (sy - mmOY) / mmS];
 const FL_COL = { stone: 'rgba(160,150,135,.22)', wood: 'rgba(190,140,80,.32)', tile: 'rgba(110,150,160,.30)', deck: 'rgba(140,105,75,.30)', concrete: 'rgba(120,120,120,.22)', lobby: 'rgba(120,118,112,.30)' };
 function drawMiniBase() {
   if (mm.hidden) return;
-  MB = LV.ground ? BLD.SITE : MB0; mmF = LV.ground ? -1 : 1;
+  mmRot = LV.ground; MB = mmRot ? MBG : MB0;
   const dpr = Math.min(devicePixelRatio, 2), w = mm.clientWidth, h = mm.clientHeight;
   if (!w || !h) { mmBase = null; return; }   // minimap is not laid out (hidden on phones): nothing to draw
   mm.width = w * dpr; mm.height = h * dpr;
-  mmS = Math.min((w - 16) / (MB[1] - MB[0]), (h - 16) / (MB[3] - MB[2]));
-  mmOX = (w - (MB[1] - MB[0]) * mmS) / 2 - (mmF > 0 ? MB[0] : -MB[1]) * mmS; mmOY = (h - (MB[3] - MB[2]) * mmS) / 2 - (mmF > 0 ? MB[2] : -MB[3]) * mmS;
+  const spanW = mmRot ? MB[3] - MB[2] : MB[1] - MB[0], spanH = mmRot ? MB[1] - MB[0] : MB[3] - MB[2];
+  mmS = Math.min((w - 16) / spanW, (h - 16) / spanH);
+  if (mmRot) { mmOX = (w - spanW * mmS) / 2 - MB[2] * mmS; mmOY = (h - spanH * mmS) / 2 + MB[1] * mmS; }
+  else { mmOX = (w - spanW * mmS) / 2 - MB[0] * mmS; mmOY = (h - spanH * mmS) / 2 - MB[2] * mmS; }
   mmBase = document.createElement('canvas'); mmBase.width = mm.width; mmBase.height = mm.height;
   const g = mmBase.getContext('2d'); g.scale(dpr, dpr);
   if (LV.ground) { drawGroundMap(g); return; }
@@ -3513,29 +3526,30 @@ function drawMiniBase() {
   g.fillRect(mmOX, mmOY - 229 * mmS, 920 * mmS, 2); g.fillRect(mmOX, mmOY - 229 * mmS, 2, 229 * mmS); g.fillRect(mmOX + 918 * mmS, mmOY - 229 * mmS, 2, 229 * mmS);
 }
 function drawGroundMap(g) {
-  const X = x => mmOX + mmF * x * mmS, Y = y => mmOY + mmF * y * mmS, R = (x0, x1, y0, y1, c) => { g.fillStyle = c; g.fillRect(X(x0), Y(y0), mmF * (x1 - x0) * mmS, mmF * (y1 - y0) * mmS); };
-  const [sx0, sx1, sy0, sy1] = BLD.SITE, P = BLD.PODIUM, C = BLD.CORE, Lb = BLD.LOBBY;
-  R(sx0, sx1, sy0, sy1, 'rgba(160,150,135,.16)'); R(-1040, -300, sy0, sy1, 'rgba(70,74,76,.45)'); R(sx0, sx1, 2600, 3300, 'rgba(70,74,76,.45)');
+  const R = (x0, x1, y0, y1, c) => { const [sx, sy] = toS(x1, y0); g.fillStyle = c; g.fillRect(sx, sy, (y1 - y0) * mmS, (x1 - x0) * mmS); };
+  const [gx0, gx1, gy0, gy1] = MBG, P = BLD.PODIUM, C = BLD.CORE, RP = BLD.RAMP, road = 'rgba(70,74,76,.45)';
+  R(gx0, gx1, gy0, gy1, 'rgba(160,150,135,.16)');
+  R(gx0, gx1, 2500, 3240, road); R(3400, 4100, gy0, gy1, road); R(gx0, gx1, gy0, -3723, road);      // Hankin, Ha-Histadrut, Dganya
+  R(RP.x0, RP.x1, -3723, RP.y1, 'rgba(70,74,76,.7)');                                                   // the car-park ramp
   R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); for (const r of BLD.HALL.concat([[BLD.VEST.x0, BLD.VEST.x1, BLD.VEST.y0, BLD.VEST.y1]])) R(r[0], r[1], r[2], r[3], 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif';
-  g.fillText('צפון ↑', X(sx0) - 44, Y(sy1) + 14);
-  g.fillText('חנקין', X(-300) - 38, Y(sy0) - 8);
-  g.fillText('דגניה', X(sx1) + 4, Y(sy0) - 8);
-  g.fillText('ההסתדרות', X(sx1) + 4, Y(3300) + 12);
+  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif'; g.textAlign = 'center';
+  const T = (t, x, y) => { const [sx, sy] = toS(x, y); g.fillText(t, sx, sy); };
+  T('ההסתדרות', 3750 - 4 / mmS, 0); T('חנקין', -900, 2870); T('דגניה', -900, -3950); T('חניון', RP.x0 - 260, -200);
+  g.textAlign = 'right'; g.fillText('צפון ↑', g.canvas.width / Math.min(devicePixelRatio, 2) - 6, 14);
 }
 function drawMini() {
   if (!mmBase || mm.hidden || !mm.width || !mm.clientWidth) return;
   const dpr = mm.width / mm.clientWidth;
   mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mm.width, mm.height); mctx.drawImage(mmBase, 0, 0);
   mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const px = mmOX + mmF * cam.x * mmS, py = mmOY + mmF * cam.y * mmS, a = Math.atan2(-mmF * Math.cos(cam.yaw), -mmF * Math.sin(cam.yaw));
+  const [px, py] = toS(cam.x, cam.y), a = mmRot ? Math.atan2(Math.sin(cam.yaw), -Math.cos(cam.yaw)) : Math.atan2(-Math.cos(cam.yaw), -Math.sin(cam.yaw));
   mctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
   mctx.globalAlpha = .22; mctx.beginPath(); mctx.moveTo(px, py); mctx.arc(px, py, 34, a - .62, a + .62); mctx.closePath(); mctx.fill();
   mctx.globalAlpha = 1; mctx.beginPath(); mctx.arc(px, py, 4.5, 0, Math.PI * 2); mctx.fill();
   mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.5; mctx.stroke();
 }
 mm.addEventListener('click', e => {
-  const r = mm.getBoundingClientRect(), x = (e.clientX - r.left - mmOX) / (mmF * mmS), y = (e.clientY - r.top - mmOY) / (mmF * mmS);
+  const r = mm.getBoundingClientRect(), [x, y] = fromS(e.clientX - r.left, e.clientY - r.top);
   if ((LV.ground || roomAt(x, y)) && !blocked(x, y)) { stopTour(); cam.x = x; cam.y = y; startWalking(); }
 });
 
@@ -3873,7 +3887,7 @@ window.APP = {
   },
   still(type = 'image/png') { tour = null; renderFrame(); return renderer.domElement.toDataURL(type); },
   planView,
-  debug: { scene: () => scene, info: () => { renderer.info.autoReset = false; renderer.info.reset(); renderFrame(); const o = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: PR }; renderer.info.autoReset = true; return o; }, _info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: PR }), ao: v => { DBG.ao = v; }, post: v => { DBG.post = v; }, labels: v => { DBG.labels = v; }, lamps: v => { for (const { L } of LAMPS) L.visible = v; }, portals: v => { for (const { L } of PORTALS) L.visible = v; } },
+  debug: { orbit: (p, t, fov = 40) => { camera.position.set(...p); controls.target.set(...t); camera.fov = fov; camera.updateProjectionMatrix(); controls.update(); renderFrame(); }, scene: () => scene, info: () => { renderer.info.autoReset = false; renderer.info.reset(); renderFrame(); const o = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: PR }; renderer.info.autoReset = true; return o; }, _info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: PR }), ao: v => { DBG.ao = v; }, post: v => { DBG.post = v; }, labels: v => { DBG.labels = v; }, lamps: v => { for (const { L } of LAMPS) L.visible = v; }, portals: v => { for (const { L } of PORTALS) L.visible = v; } },
   look({ p, t, fov = 64, minutes }) {
     if (minutes != null) state.minutes = minutes;
     tour = null; walking = true; openAllDoors(true); snapDoors();
