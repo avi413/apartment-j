@@ -467,7 +467,7 @@ skyScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial())
 /* ------------------------------------------------------------------ */
 /* Context: the host building and a city around it (seen through the windows) */
 /* ------------------------------------------------------------------ */
-const GROUND_Y = -81;     // the flat sits on the 26th floor (26 × 3.1 m)
+const GROUND_Y = -92.85;  // the flat sits on the 26th floor: street → floor 1 is 6.6 m, then 3.45 m a storey; the roof is +103.5 m (developer's section)
 let cityLit, cityMat;
 const OUTDOOR_MATS = [];
 (function city() {
@@ -506,12 +506,12 @@ const OUTDOOR_MATS = [];
     quad(P(-hw, y1, hd), P(hw, y1, hd), P(hw, y1, -hd), P(-hw, y1, -hd), [0, 1, 0], [ROOF, ROOF, ROOF, ROOF], cc.clone().multiplyScalar(.8));
   }
   // (the building the flat belongs to is built in lib/building.js)
-  // the towers across Hankin St. (south of the building), as in the aerial photo: a grey one opposite the flat, a white one beside it,
-  // and a third across the cross street on the north side. The grey one is 3 m lower than our roof.
+  // Dganya 2 and 4 stand across Dganya St. to the west (plan -y). From the developer's section: Dganya 2's east face is ~35 m from the
+  // podium's west line and its roof is +100.5 m (our roof +103.5 m); Dganya 4 is ~49 m south of it (Google Maps pins). Plan +x is north.
   const RX = x => (x - OX) * S, RZ = y => (y - OY) * S;
-  block(RX(-2700), RZ(-400), 25, 24, GROUND_Y, GROUND_Y + 84.1, new THREE.Color('#9aa0a4'));
-  block(RX(-2700), RZ(-3100), 25, 25, GROUND_Y, GROUND_Y + 86, new THREE.Color('#eeeae2'));
-  block(RX(-2500), RZ(4300), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));
+  block(RX(270), RZ(-6760), 40, 17, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));    // grey, Dganya 2
+  block(RX(-4600), RZ(-8260), 32, 17, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));    // white, Dganya 4: two storeys (~6.8 m) lower than Dganya 2
+  block(RX(6400), RZ(1200), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));       // beige, across Ha-Histadrut St. to the north
 
   // neighbourhood
   for (let i = 0; i < 230; i++) {
@@ -548,10 +548,10 @@ const OUTDOOR_MATS = [];
   trees.castShadow = false; trees.receiveShadow = true; scene.add(trees); OUTDOOR_MATS.push(trees.material);
   cityLit = v => { cityMat.emissiveIntensity = v; };
 
-  // Mediterranean sea — visible to the northwest from the balcony
+  // Mediterranean sea — to the west, beyond Dganya St. (plan -y)
   const seaMat = new THREE.MeshStandardMaterial({ color: 0x3a7cb8, roughness: 0.08, metalness: 0.25, polygonOffset: true, polygonOffsetFactor: -8, polygonOffsetUnits: -8 });
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(5000, 3000), seaMat);
-  sea.rotation.x = -Math.PI / 2; sea.position.set(-1800, GROUND_Y + 3, -3200); scene.add(sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 3000), seaMat);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(0, GROUND_Y + 3, -2800); scene.add(sea);
   OUTDOOR_MATS.push(seaMat);
 })();
 
@@ -2683,7 +2683,7 @@ for (const m of allMats) m.userData.env = m.envMapIntensity ?? 1;
 if (FIX.light) for (const m of allMats) patchAO(m);
 const state = { season: params.get('season') === 'summer' ? 'summer' : 'winter', minutes: +params.get('t') || 11 * 60, shot: Math.min(+params.get('shot') || 0, 3) };
 let envRT = null, envDirty = true, lastEnv = 0, lightNow = null;
-const NORTH = -Math.PI / 2;   // the sheet is turned a quarter: real north is the plan's +x (east side of the sheet), the sea lies to the plan's -y
+const NORTH = -Math.PI / 2;   // checked against the developer's plans and section: plan +x is north (Ha-Histadrut St.), +y is east (Hankin St.), -y is west (Dganya St., the sea)
 
 function applyTime() {
   const s = SEASONS[state.season];
@@ -3146,7 +3146,7 @@ $('#bTower').onclick = goTower;
 $('#bStreet').onclick = () => goGround(700, 2520, -0.73);
 $('#bLobby').onclick = () => goGround(1040, 1850, -0.28);
 $('#bFlat').onclick = () => { if (ride) return; BLD.wantFar = false; setLevel(false); setMode('walk'); setShotNow(state.shot); };
-const aptTag = $('#aptTag'), aptEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16.79, 3.05, 13.2)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
+const aptTag = $('#aptTag'), aptEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16.79, 3.45, 13.2)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
 aptEdges.position.set((839.5 - OX) * S, 1.52, (432 - OY) * S + 0.0); aptEdges.renderOrder = 10; aptEdges.visible = false; scene.add(aptEdges);
 const _v = new THREE.Vector3();
 function aptTagStep() {
@@ -3333,7 +3333,7 @@ function orbitStep(dt) {
   controls.update();
   labelRenderer.domElement.classList.toggle('near', camera.position.distanceTo(controls.target) < 15.5);
 }
-const TOWER_VIEW = () => phone() ? [V3(40, 20, -170), V3(8, -42, 8)] : [V3(32, 24, -125), V3(8, -44, 8)];
+const TOWER_VIEW = () => phone() ? [V3(-150, 30, 120), V3(0, -44, -10)] : [V3(-125, 32, 95), V3(0, -45, -18)];
 function setMode(m, at) {
   if (CAPTURE) m = 'walk';
   BLD.farView = m === 'orbit' && BLD.wantFar; BLD.wantFar = false;
@@ -3446,8 +3446,9 @@ function drawGroundMap(g) {
   R(sx0, sx1, sy0, sy1, 'rgba(160,150,135,.16)'); R(-1040, -300, sy0, sy1, 'rgba(70,74,76,.45)'); R(sx0, sx1, 2600, 3300, 'rgba(70,74,76,.45)');
   R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); R(Lb.x0, Lb.x1, Lb.y0, Lb.y1 + 20, 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif';
-  g.fillText('צפון ←→'.slice(0, 0) + 'N →', X(sx1) - 34, Y(sy0) + 14);
-  g.fillText('רח׳ חנקין', X(-1040) + 4, Y(sy1) - 8);
+  g.fillText('→', X(sx1) - 16, Y(sy0) + 14); g.fillText('צפון', X(sx1) - 44, Y(sy0) + 14);        // plan +x is north
+  g.fillText('רח׳ חנקין', X(sx0) + 4, Y(3300) - 6);                                              // the east street (bottom of the map)
+  g.fillText('דגניה', X(sx0) + 4, Y(sy0) + 14);                                                    // west edge (top of the map)
 }
 function drawMini() {
   if (!mmBase || mm.hidden) return;
