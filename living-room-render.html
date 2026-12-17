@@ -3500,6 +3500,7 @@ function drawMiniBase() {
   if (mm.hidden) return;
   MB = LV.ground ? BLD.SITE : MB0;
   const dpr = Math.min(devicePixelRatio, 2), w = mm.clientWidth, h = mm.clientHeight;
+  if (!w || !h) { mmBase = null; return; }   // minimap is not laid out (hidden on phones): nothing to draw
   mm.width = w * dpr; mm.height = h * dpr;
   mmS = Math.min((w - 16) / (MB[1] - MB[0]), (h - 16) / (MB[3] - MB[2]));
   mmOX = (w - (MB[1] - MB[0]) * mmS) / 2 - MB[0] * mmS; mmOY = (h - (MB[3] - MB[2]) * mmS) / 2 - MB[2] * mmS;
@@ -3521,7 +3522,7 @@ function drawGroundMap(g) {
   g.fillText('רח׳ חנקין', X(-1040) + 4, Y(sy1) - 8);
 }
 function drawMini() {
-  if (!mmBase || mm.hidden) return;
+  if (!mmBase || mm.hidden || !mm.width || !mm.clientWidth) return;
   const dpr = mm.width / mm.clientWidth;
   mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.clearRect(0, 0, mm.width, mm.height); mctx.drawImage(mmBase, 0, 0);
   mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
