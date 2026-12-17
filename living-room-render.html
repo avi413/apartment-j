@@ -510,11 +510,19 @@ const OUTDOOR_MATS = [];
   }
   // (the building the flat belongs to is built in lib/building.js)
   // Compass (developer's ground-floor plan): plan +x is north (Ha-Histadrut St.), +y east (Hankin St.), -y west (Dganya St.), -x south.
-  // Dganya 2 and 4 stand across Dganya St. to the west, the side the balconies face (plan -y). Section: Dganya 2's near face is ~35 m
-  // from the building line and its roof is +100.5 m (ours +103.5 m); Dganya 4 is ~49 m south of it (-x), two storeys lower.
+  // Across Dganya St. (west), from the parcel map (1:1250) and the survey of parcel 304: Dganya 2 on parcel 303, ~24 x 26 m, its east face
+  // ~2 m off the street line and its south end ~12 m south of ours; Dganya 4 on parcel 304, ~27.5 x 26.5 m, south of it, 6 m back from the street.
+  // Both step back at the top as Dganya 4's elevation shows: the full block, then two wings (north and south ends), then a central core.
+  // Heights above the street: Dganya 4 full block to +73.6, wings +80.5, core +88.45 (elevation); Dganya 2 +86.4 / +94 / +100.3 (survey: 127.17 abs.).
   const RX = x => (x - OX) * S, RZ = y => (y - OY) * S;
-  block(RX(1767), RZ(-6973), 40, 17, GROUND_Y, GROUND_Y + 100.5, new THREE.Color('#9aa0a4'));    // grey, Dganya 2
-  block(RX(-3103), RZ(-8473), 32, 17, GROUND_Y, GROUND_Y + 93.7, new THREE.Color('#eeeae2'));     // white, Dganya 4
+  const stepped = (xc, yc, W, D, hB, hW, hC, col) => {     // plan cm centre; W along plan x (north-south), D along plan y (east-west), metres
+    const X = RX(xc), Z = RZ(yc), G = GROUND_Y, ww = W * .33;
+    block(X, Z, W, D, G, G + hB, col);
+    block(X - (W - ww) / 2, Z, ww, D, G + hB, G + hW, col); block(X + (W - ww) / 2, Z, ww, D, G + hB, G + hW, col);
+    block(X, Z, W * .36, D * .45, G + hB, G + hC, col.clone().multiplyScalar(.9));
+  };
+  stepped(338, -6300, 26, 23.8, 86.4, 94, 100.3, new THREE.Color('#9aa0a4'));     // grey, Dganya 2 (parcel 303)
+  stepped(-3072, -7140, 26.5, 27.5, 73.6, 80.5, 88.45, new THREE.Color('#eeeae2')); // white, Dganya 4 (parcel 304)
   block(RX(7156), RZ(-163), 24, 24, GROUND_Y, GROUND_Y + 74, new THREE.Color('#b9a58f'));        // beige, across Ha-Histadrut St. to the north
 
   // neighbourhood
@@ -3509,7 +3517,7 @@ const mm = $('#minimap'), mctx = mm.getContext('2d'), MB0 = [-30, 2160, -240, 15
 let mmBase = null, mmS = 1, mmOX = 0, mmOY = 0, mmRot = false;
 // On the street level the map is drawn like the developer's ground-floor plan: north (plan +x, Ha-Histadrut St.) up,
 // east (plan +y, Hankin St.) on the right, west (Dganya St.) on the left. In the flat it follows the flat's own sheet.
-const MBG = [-1300, 4200, -4200, 3800];
+const MBG = [-1300, 4200, -5200, 3800];
 const toS = (x, y) => mmRot ? [mmOX + y * mmS, mmOY - x * mmS] : [mmOX + x * mmS, mmOY + y * mmS];
 const fromS = (sx, sy) => mmRot ? [(mmOY - sy) / mmS, (sx - mmOX) / mmS] : [(sx - mmOX) / mmS, (sy - mmOY) / mmS];
 const FL_COL = { stone: 'rgba(160,150,135,.22)', wood: 'rgba(190,140,80,.32)', tile: 'rgba(110,150,160,.30)', deck: 'rgba(140,105,75,.30)', concrete: 'rgba(120,120,120,.22)', lobby: 'rgba(120,118,112,.30)' };
@@ -3535,12 +3543,12 @@ function drawGroundMap(g) {
   const R = (x0, x1, y0, y1, c) => { const [sx, sy] = toS(x1, y0); g.fillStyle = c; g.fillRect(sx, sy, (y1 - y0) * mmS, (x1 - x0) * mmS); };
   const [gx0, gx1, gy0, gy1] = MBG, P = BLD.PODIUM, C = BLD.CORE, RP = BLD.RAMP, road = 'rgba(70,74,76,.45)';
   R(gx0, gx1, gy0, gy1, 'rgba(160,150,135,.16)');
-  R(gx0, gx1, 2500, 3240, road); R(3400, 4100, gy0, gy1, road); R(gx0, gx1, gy0, -3723, road);      // Hankin, Ha-Histadrut, Dganya
-  R(RP.x0, RP.x1, -3723, RP.y1, 'rgba(70,74,76,.7)');                                                   // the car-park ramp
+  R(gx0, gx1, 2500, 3240, road); R(3400, 4100, gy0, gy1, road); R(gx0, gx1, -4400, -3150, road);      // Hankin, Ha-Histadrut, Dganya
+  R(RP.x0, RP.x1, -3150, RP.y1, 'rgba(70,74,76,.7)');                                                   // the car-park ramp
   R(P.x0, P.x1, P.y0, P.y1, 'rgba(110,118,120,.55)'); for (const r of BLD.HALL.concat([[BLD.VEST.x0, BLD.VEST.x1, BLD.VEST.y0, BLD.VEST.y1]])) R(r[0], r[1], r[2], r[3], 'rgba(235,225,205,.8)'); R(C[0], C[1], C[2], C[3], 'rgba(60,66,66,.9)');
   g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--wallmap').trim() || '#2c3331'; g.font = '600 11px sans-serif'; g.textAlign = 'center';
   const T = (t, x, y) => { const [sx, sy] = toS(x, y); g.fillText(t, sx, sy); };
-  T('ההסתדרות', 3750 - 4 / mmS, 0); T('חנקין', -900, 2870); T('דגניה', -900, -3950); T('חניון', RP.x0 - 260, -200);
+  T('ההסתדרות', 3750 - 4 / mmS, 0); T('חנקין', -900, 2870); T('דגניה', -900, -3780); T('חניון', RP.x0 - 260, -200);
   g.textAlign = 'right'; g.fillText('צפון ↑', g.canvas.width / Math.min(devicePixelRatio, 2) - 6, 14);
 }
 function drawMini() {
