@@ -266,6 +266,7 @@ body.touring #doorBtn,body.capture #doorBtn{display:none!important}
 
 <script src="lib/three-r160.js"></script>
 <script src="lib/building-data.js"></script>
+<script src="lib/interiors.js"></script>
 <script src="lib/building.js"></script>
 <script>
 (function () {
@@ -595,16 +596,18 @@ const WALL_MATS = [M.wall, M.wall, M.cap, M.wall, M.wall, M.wall];
 // the walls into the flat, so the lobby finishes carry a little of that light themselves.
 const lobbyLit = (m, k = 0.16) => { m.emissive = m.color.clone(); m.emissiveIntensity = k; if (m.map) m.emissiveMap = m.map; return m; };
 Object.assign(M, {
-  lobbyWall: lobbyLit(std(0xece8e1, 0.9), 0.24), lobbyStone: lobbyLit(std(0xd8cfbf, 0.32), 0.2), lobbyCeil: lobbyLit(std(0xf4f3ef, 0.95), 0.3),
-  lobbyDoor: lobbyLit(std(0xdcd6cc, 0.6), 0.2), fireDoor: lobbyLit(std(0xb7bbb8, 0.45, 0.3), 0.1), inox: lobbyLit(std(0xc4c8ca, 0.3, 0.85), 0.06),
+  lobbyWall: lobbyLit(std(0xe6ddcf, 0.95), 0.24), lobbyStone: lobbyLit(std(0xd9ccb7, 0.32), 0.2), lobbyCeil: lobbyLit(std(0xf4f3ef, 0.95), 0.3),
+  lobbyDoor: lobbyLit(std(0xb08359, 0.55), 0.2), fireDoor: lobbyLit(std(0xa99a86, 0.45, 0.3), 0.1), inox: lobbyLit(std(0x9c7a52, 0.3, 0.8), 0.08),
   lobbyLight: std(0xffffff, 0.5, 0, { emissive: 0xfff6e8, emissiveIntensity: 1.6 }),
   fireFrame: lobbyLit(std(0x9ea3a2, 0.45, 0.4), 0.1),
-  carWall: lobbyLit(std(0xc3c6c4, 0.42, 0.55), 0.2), carFloor: lobbyLit(std(0x8a847b, 0.4), 0.14), carCeil: lobbyLit(std(0xf1f0ec, 0.7), 0.35),
-  carGlass: lobbyLit(std(0xa9b0b2, 0.16, 0.9), 0.1),   // smoked mirror: the cube map is the outdoors, so a clear one reads as a window
+  carWall: lobbyLit(std(0xa88a68, 0.38, 0.6), 0.2), carFloor: lobbyLit(std(0x4a4139, 0.3), 0.14), carCeil: lobbyLit(std(0xf1f0ec, 0.7), 0.35),
+  carGlass: lobbyLit(std(0x9a8a76, 0.14, 0.9), 0.1),   // smoked mirror: the cube map is the outdoors, so a clear one reads as a window
 });
 { const L = M.lobbyWall, w = M.wall, C = M.carWall;
   var LOBBY_MATS = { all: [L, L, M.cap, L, L, L], E: [L, w, M.cap, w, w, w], S: [w, w, M.cap, w, L, w], lifts: [L, L, M.cap, L, L, M.lobbyStone], car: [C, C, M.cap, C, C, C] }; }
 for (const m of Object.values(M).flat()) if (m.isMeshStandardMaterial && m.metalness < 0.3) m.envMapIntensity = 0.7;
+// the common areas have no windows: the outdoor environment map would show in their finishes as a blue sheen
+for (const k of ['lobbyWall', 'lobbyStone', 'lobbyCeil', 'lobbyDoor', 'fireDoor', 'fireFrame', 'carFloor', 'carCeil']) M[k].envMapIntensity = 0.12;
 
 const LV = { ground: false, base: 0 };    // which level you walk on: the flat (floor 26) or the street and lobby
 const BLD = TOWER.build({ THREE, scene, OX, OY, S, M, DATA: window.BUILDING_DATA, GROUND_Y, LIFTS, outdoor: OUTDOOR_MATS });
@@ -656,6 +659,7 @@ const TEX = {
     g.fillStyle = '#a6a29b'; for (const p of [0, s / 2]) { g.fillRect(p, 0, 2, s); g.fillRect(0, p, s, 2); }
   }),
 };
+TEX.lobby = INTERIORS.textures(THREE).travertine.clone(); TEX.lobby.needsUpdate = true;   // floor lobby: honed travertine, 120 x 60
 
 // fix 2: large-format porcelain with tile-to-tile shade variation instead of one tile repeated
 TEX.stone2 = canvasTex(1024, (g, s) => {
@@ -749,7 +753,7 @@ function floorRect([x0, x1, y0, y1], key, z = 0.3) {
   t.repeat.set((x1 - x0) / ts, (y1 - y0) / ts);
   t.offset.set((x0 / ts) % 1, (-y1 / ts) % 1);
   const m = new THREE.Mesh(new THREE.PlaneGeometry((x1 - x0) * S, (y1 - y0) * S), new THREE.MeshStandardMaterial({ map: t, roughness: big ? 0.36 : FLOOR_LOOK[key] }));
-  m.rotation.x = -Math.PI / 2;
+  m.rotation.x = -Math.PI / 2; if (key === 'lobby') m.material.envMapIntensity = 0.12;
   m.position.set(((x0 + x1) / 2 - OX) * S, z * S, ((y0 + y1) / 2 - OY) * S);
   m.receiveShadow = true; scene.add(m); floors.push(m); return m;
 }
@@ -2396,6 +2400,8 @@ people.visible = true; mergeStatic(people); people.visible = params.has('people'
     wbox(furn, ns ? x0 : x0 - .8, ns ? x1 : x1 - .8, ns ? y0 - .8 : y0, ns ? y1 - .8 : y1, 0, 215, M.leafEntry, { cast: false });
   }
   wbox(furn, 654, 655.2, 868, 886, 141, 150, plate, { cast: false });               // our number by the front door
+  INTERIORS.floorLobby({ THREE, OX, OY, S, parent: furn, H, portals: [[1207, 1335], [1400, 1527], [1590, 1720], [1757, 1907]],
+    downlights: [[722, 775], [722, 925], [722, 1075], [722, 1225], [722, 1375], [900, 856], [1060, 856], [1270, 820], [1465, 820], [1655, 820], [1840, 820], [2060, 790], [2060, 960], [2060, 1130], [2060, 1300], [2060, 1470], [1860, 1370]] });
 }
 
 /* ------------------------------------------------------------------ */
@@ -3181,7 +3187,7 @@ function goGround(x, y, yaw) {
 function goTower() { if (ride) return; stopTour(); stopWalking(); if (LV.ground) setLevel(false); BLD.wantFar = true; setMode('orbit'); }
 $('#bTower').onclick = goTower;
 $('#bStreet').onclick = () => goGround(640, 2420, 0);           // on the Hankin St. pavement (east), facing the residents' entrance
-$('#bLobby').onclick = () => goGround(640, 700, -1.745);
+$('#bLobby').onclick = () => goGround(640, 1790, 0);          // just inside the Hankin St. doors, looking down the hall to the lounge
 $('#bFlat').onclick = () => { if (ride) return; BLD.wantFar = false; setLevel(false); setMode('walk'); setShotNow(state.shot); };
 const aptTag = $('#aptTag'), aptEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(16.79, 3.45, 13.2)), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
 aptEdges.position.set((839.5 - OX) * S, 1.52, (432 - OY) * S + 0.0); aptEdges.renderOrder = 10; aptEdges.visible = false; scene.add(aptEdges);
@@ -3378,7 +3384,7 @@ scene.traverse(o => { if (o.isMesh && OUTDOOR_MATS.includes(o.material)) outdoor
 const themeBg = () => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--scene').trim() || '#cfd6d8');
 function sceneFor(m) {
   const inside = m === 'walk' || BLD.farView;     // walking, or the whole tower seen from outside
-  ceil.visible = inside; sky.visible = inside; BLD.lobby.visible = inside;
+  ceil.visible = inside; sky.visible = inside; BLD.lobby.visible = m === 'walk';   // the lobby is closed: not seen in the tower view
   for (const o of outdoorMeshes) o.visible = inside;
   scene.background = inside ? null : themeBg();
   const capH = inside || !cutOn ? H : CUT;
