@@ -3769,6 +3769,7 @@ function govern(raw) {   // keep the frame rate up: lower the pixel ratio when s
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
   if (!CAPTURE) govern(raw);
+  { const w = LV.ground ? BLD.where(cam.x, cam.y) : ''; BLD.upper.visible = !(w === 'לובי הבניין' || w === 'מעלית'); }   // inside the lobby the tower above is not seen: skip it
   let doorsMoving = false;
   for (const d of DOORS) if (d.t !== d.target) { d.t = d.target > d.t ? Math.min(d.target, d.t + dt * 1.7) : Math.max(d.target, d.t - dt * 1.7); poseDoor(d); doorsMoving = true; }
   for (const d of BLD.gdoors) if (d.t !== d.target) { d.t = d.target > d.t ? Math.min(d.target, d.t + dt * 1.7) : Math.max(d.target, d.t - dt * 1.7); BLD.poseGround(d); }
@@ -3869,7 +3870,7 @@ window.APP = {
   },
   still(type = 'image/png') { tour = null; renderFrame(); return renderer.domElement.toDataURL(type); },
   planView,
-  debug: { ao: v => { DBG.ao = v; }, post: v => { DBG.post = v; }, labels: v => { DBG.labels = v; }, lamps: v => { for (const { L } of LAMPS) L.visible = v; }, portals: v => { for (const { L } of PORTALS) L.visible = v; } },
+  debug: { scene: () => scene, info: () => { renderer.info.autoReset = false; renderer.info.reset(); renderFrame(); const o = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: PR }; renderer.info.autoReset = true; return o; }, _info: () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures, pr: PR }), ao: v => { DBG.ao = v; }, post: v => { DBG.post = v; }, labels: v => { DBG.labels = v; }, lamps: v => { for (const { L } of LAMPS) L.visible = v; }, portals: v => { for (const { L } of PORTALS) L.visible = v; } },
   look({ p, t, fov = 64, minutes }) {
     if (minutes != null) state.minutes = minutes;
     tour = null; walking = true; openAllDoors(true); snapDoors();
