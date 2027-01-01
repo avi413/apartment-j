@@ -333,9 +333,10 @@ const WALLS = [
   W(1203, 1298, 484, 494, [O(1209, 1289, 'door')]),
   W(30, 484, 756, 766),            // kitchen / bedroom 3: 10 cm partition, moved 10 cm into the kitchen (was 16 cm at 766-782)
   W(484, 509, 675, 782),
-  W(499, 509, 782, 911, [O(830, 910, 'flush')]),   // bedroom 3: flush pocket door, right next to the en-suite wall
-  W(390, 630, 911, 921),                             // en-suite 1.50 deep (was 1.79)
-  W(390, 400, 921, 1071, [O(925, 995, 'door')]),     // en-suite door from the bedroom
+  W(499, 509, 782, 921, [O(802, 882, 'flush')]),   // bedroom 3: flush pocket door
+  W(390, 499, 911, 921, [O(404, 474, 'door')]),      // en-suite: 1.50 deep behind the bedroom, its door round the corner from the bed
+  W(509, 630, 882, 892),                             // and 1.79 deep behind the entrance hall, on the line of the developer's plan
+  W(390, 400, 921, 1071),                            // no opening next to the bed
   W(482, 504, 1049, 1071),         // en-suite: boxed-in soil stack between the toilet and the shower
   // floor lobby (shared core), traced from the developer's floor plan at the same scale as the flat and checked
   // against the dimensioned plan: lobby 2.05 wide and 7.90 long, passage 1.35, lift openings 1.30 / 1.50,
@@ -374,8 +375,8 @@ const LIFTS = [[1203, 1338, 970, 1110, 1227, 1317], [1397, 1532, 970, 1110, 1420
 // closed / open = direction of the leaf from its hinge, in plan degrees (0 = east, 90 = south)
 const DOORS = [
   { name: 'דלת הכניסה', hinge: [636, 857], closed: -90, open: -180, w: 100, kind: 'entry', start: 0 },
-  { name: 'חדר שינה 3', hinge: [504, 910], closed: -90, open: -90, w: 80, kind: 'pocket' },   // slides north into the wall
-  { name: 'מקלחת', hinge: [395, 927], closed: 90, open: 0, w: 66 },
+  { name: 'חדר שינה 3', hinge: [504, 882], closed: -90, open: -90, w: 80, kind: 'pocket' },   // slides north into the wall
+  { name: 'מקלחת', hinge: [406, 916], closed: 0, open: 90, w: 66 },
   { name: 'חדר ילדים 2 ורחצה', hinge: [936, 514], closed: 180, open: 270, w: 76 },
   { name: 'רחצה ילדים', hinge: [848, 506], closed: -90, open: -180, w: 61 },
   { name: 'חדר רחצה', hinge: [1109, 571], closed: 180, open: 270, w: 76 },
@@ -399,7 +400,7 @@ const ROOMS = [
   { name: 'סלון, פינת אוכל ומטבח', size: [30, 658, 30, 756], floor: 'stone', label: [292, 262], spawn: [430, 360, -143],
     rects: [[30, 502, 30, 330], [30, 658, 330, 519], [30, 658, 519, 688], [30, 484, 688, 756]] },
   { name: 'מבואה ומסדרון', noDims: true, floor: 'stone', label: [905, 640], spawn: [585, 835, -90],
-    rects: [[658, 963, 519, 688], [963, 1298, 579, 688], [1203, 1298, 494, 579], [509, 630, 688, 911]] },
+    rects: [[658, 963, 519, 688], [963, 1298, 579, 688], [1203, 1298, 494, 579], [509, 630, 688, 882]] },
   { name: 'חדר ילדים 1', floor: 'wood', label: [612, 235], spawn: [545, 185, -20], rects: [[512, 750, 30, 320]] },
   { name: 'חדר ילדים 2', floor: 'wood', label: [866, 262], spawn: [900, 250, -90],
     rects: [[760, 1012, 30, 320], [853, 953, 320, 509]] },
@@ -412,7 +413,7 @@ const ROOMS = [
   { name: 'ממ״ד · חדר נער', floor: 'wood', label: [1480, 520], spawn: [1415, 620, -40], rects: [[1325, 1646, 404, 688]] },
   { name: 'חדר שינה 3', floor: 'wood', label: [322, 962], spawn: [300, 830, 180],
     rects: [[30, 390, 766, 1071], [390, 484, 766, 782], [390, 499, 782, 911]] },
-  { name: 'מקלחת', floor: 'tile', label: [520, 955], spawn: [482, 948, 90], rects: [[400, 630, 921, 1071]] },
+  { name: 'מקלחת', floor: 'tile', label: [520, 955], spawn: [482, 948, 90], size: [400, 630, 892, 1071], rects: [[400, 509, 921, 1071], [509, 630, 892, 1071]] },
   { name: 'לובי קומתי', noDims: true, common: true, floor: 'lobby', label: [1560, 822], spawn: [722, 1010, -90],
     rects: [[654, 790, 717, 1475], [790, 1167, 787, 922], [1167, 1957, 717, 922], [1957, 1984, 792, 912],
             [1984, 2130, 717, 1282], [1957, 2130, 1282, 1557], [1750, 1957, 1282, 1443]] },
@@ -928,10 +929,13 @@ for (const d of DIFF) {
   for (const [z0, z1] of [[z + 2.5, z + 4.3], [z + 5.3, z + 7.1]])
     d.ax === 'x' ? wbox(ceil, d.a0, d.a1, lo, hi, z0, z1, M.slot, { cast: false }) : wbox(ceil, lo, hi, d.a0, d.a1, z0, z1, M.slot, { cast: false });
 }
+// the en-suite has no window: an extractor in its ceiling by the shower (where the duct comes out is still to be checked on site)
+wbox(ceil, 561, 579, 949, 967, 235.3, 235.8, M.slot, { cast: false });
+for (let x = 561; x < 579; x += 2.6) wbox(ceil, x, x + 1.3, 949, 967, 234.9, 235.4, M.grille, { cast: false });
 // the units: a service hatch in the ceiling under each, a return grille in the hall next to it
 const AC = [
   { name: 'מזגן 1', where: 'מעל חדר הרחצה', serves: 'חדרי הילדים, חדר הבנות והממ״ד', unit: [1035, 1135, 350, 420], hatch: [1055, 1115, 355, 415], ret: [1130, 1190, 600, 650], tag: [1085, 385] },
-  { name: 'מזגן 2', where: 'מעל המקלחת', serves: 'הסלון, המטבח וחדר שינה 3', unit: [425, 525, 930, 1000], hatch: [445, 505, 935, 995], ret: [520, 600, 862, 898], tag: [455, 1040] },
+  { name: 'מזגן 2', where: 'מעל המקלחת', serves: 'הסלון, המטבח וחדר שינה 3', unit: [425, 525, 930, 1000], hatch: [445, 505, 935, 995], ret: [520, 600, 838, 874], tag: [455, 1040] },
 ];
 const frameIn = ([x0, x1, y0, y1], z, w, dz, mat) => {
   for (const r of [[x0, x1, y0, y0 + w], [x0, x1, y1 - w, y1], [x0, x0 + w, y0 + w, y1 - w], [x1 - w, x1, y0 + w, y1 - w]]) wbox(ceil, ...r, z - dz, z, mat, { cast: false });
@@ -1305,12 +1309,12 @@ const MIRRORS = [], mirrorGroup = new THREE.Group(); scene.add(mirrorGroup);
 function mirror(x0, x1, y0, y1, z0, z1) { wbox(furn, x0, x1, y0, y1, z0, z1, M.mirror, { hang: true, cast: false }); MIRRORS.push({ x0, x1, y0, y1, z0, z1 }); }
 function pendant(cx, cy, z = 168) { wcyl(furn, cx, cy, .4, .4, z + 16, H, M.black, { hang: true, seg: 6, cast: false }); wcyl(furn, cx, cy, 5, 19, z, z + 16, M.shade, { hang: true }); }
 function rug(x0, x1, y0, y1, m) { wbox(furn, x0, x1, y0, y1, 0, 1.2, m, { cast: false }); }
-function showerTray(x0, x1, y0, y1, glass, head) {
+function showerTray(x0, x1, y0, y1, glass, head, zh = 208) {
   FURN.push({ name: 'מקלחון', x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: x1 - x0, d: y1 - y0, h: 200 });
   wbox(furn, x0, x1, y0, y1, 0, 4, M.porcelain, { cast: false });
   for (const g of glass) { wbox(furn, g[0], g[1], g[2], g[3], 4, 200, M.glass, { cast: false }); obstacles.push(g); }
-  wcyl(furn, head[0], head[1], 11, 11, 206, 208, M.chrome, { hang: true });
-  wcyl(furn, head[2], head[3], 1.2, 1.2, 110, 208, M.chrome, { hang: true, seg: 8 });
+  wcyl(furn, head[0], head[1], 11, 11, zh - 2, zh, M.chrome, { hang: true });
+  wcyl(furn, head[2], head[3], 1.2, 1.2, 110, zh, M.chrome, { hang: true, seg: 8 });
 }
 
 
@@ -2167,7 +2171,7 @@ function towelRail(cx, cy, facing, mat, w = 44) {   // a black bar with a folded
     rbox(g, -w / 2 + 4, w / 2 - 14, 9.4, 11, 84, 121.4, .8, mat);
   }, false).userData.hang = true;
 }
-towelRail(841.5, 400, 180, M.towelA); towelRail(500, 922.5, 90, M.towelB, 40);
+towelRail(841.5, 400, 180, M.towelA); towelRail(546, 893.5, 90, M.towelB, 40);
 
 // main bathroom: the tub and the toilet stay on the east wall. The west wall becomes one built-in run, as in
 // the user's references. From the window end:
@@ -2323,37 +2327,29 @@ art(1643.5, 1646, 588, 652, 124, 200, 5);
 art(1530, 1610, 685.5, 688, 118, 176, 0);
 if (FIX.soft) romanShadeAt(1585, 404, 90, 100, 207);
 
-// bedroom 3 (parents): the en-suite is 1.50 deep instead of 1.79, so the room door moves next to it (a flush pocket
-// door, nothing swings into the room) and the en-suite door moves to the wall the wardrobe stood on. A 40 cm deep
-// wardrobe for shelves and drawers (all hanging is in the hall closet) stands at the door end of the kitchen wall, with
-// the TV on the same wall opposite the bed; the 180 x 200 bed (+5 cm headboard) is centred with 90 cm on each side
+// bedroom 3 (parents, both 1.90 tall): a 180 x 210 bed (+5 cm headboard) centred with 90 cm on each side; the TV hangs
+// flat on the kitchen wall, so 82 cm stay free at the foot. The 40 cm deep wardrobe by the door is for shelves and
+// drawers and stops short of the bed's corner (70 cm to walk round it); hanging is in the 60 cm deep hall closet
 rug(90, 330, 830, 1010, M.rug2);
-rectItem([120, 300, 863.5, 1068.5], 'N', (g, w, d) => bed(g, w, d, M.duvet3, 108, { frameless: true, label: '180×200' }));
+rectItem([120, 300, 853.5, 1068.5], 'N', (g, w, d) => bed(g, w, d, M.duvet3, 108, { frameless: true, label: '180×210' }));
 rectItem([72, 114, 1031, 1066], 'N', nightstand);
 rectItem([306, 348, 1031, 1066], 'N', nightstand);
-rectItem([304, 484, 766, 806], 'S', (g, w, d) => wardrobe(g, w, d, 240, false));
-// 55" TV on the wall over a slim floating console (30 cm deep: 67 cm stay free at the foot of the bed)
-rectItem([135, 285, 766, 796], 'S', (g, w, d) => {
-  g.userData.kind = { name: 'קונסולה תלויה', h: 54 };
-  rbox(g, -w / 2, w / 2, -d / 2, d / 2, 34, 52, 1, M.cabinet, { seg: 2 });
-  rbox(g, -w / 2 - .5, w / 2 + .5, -d / 2, d / 2 + .5, 52, 54.5, .8, M.oakFine, { seg: 2 });
-  for (const x of [-w / 6, w / 6]) lbox(g, x - .3, x + .3, d / 2, d / 2 + .3, 35, 51, M.groove, { cast: false });
-  rbox(g, -61, 61, -d / 2, -d / 2 + 3.5, 94, 162.5, .6, M.screen);
-  lcyl(g, w / 2 - 20, 2, 5, 4, 54.5, 66, M.ceramic, 20);
-  rbox(g, -w / 2 + 12, -w / 2 + 36, -6, 8, 54.5, 57, .4, M.books[2]); rbox(g, -w / 2 + 14, -w / 2 + 34, -5, 7, 57, 59.4, .4, M.books[7]);
-});
+rectItem([350, 484, 766, 806], 'S', (g, w, d) => wardrobe(g, w, d, 240, false));
+// 55" TV, flat on the wall
+rectItem([149, 271, 766, 770], 'S', (g, w, d) => { rbox(g, -w / 2, w / 2, -d / 2, d / 2, 100, 168.5, .6, M.screen); }, false);
 if (FIX.soft) { flutedBox(30, 390, 1068.5, 1071, 0, H - .5, 0xcdb18d, 'N'); romanShade(816, 941, 30); }
-// shower room
-showerTray(513, 624, 986, 1071, [[568, 624, 985, 987], [513, 515, 987, 1071]], [590, 1045, 622, 1045]);
-item(446, 1057, -90, toilet);
-rectItem([580, 630, 925, 985], 'W', vanity);
-mirror(627.5, 630, 931, 979, 108, 182);
+// shower room: the toilet stays next to the soil stack, 41 cm from its centre to either side; heights for 1.90 m:
+// basin rim at 93, mirror up to 210, shower head at 218
+showerTray(509, 630, 976, 1071, [[575, 630, 975, 976.5], [509, 510.5, 977, 1071]], [585, 1030, 628, 1030], 218);
+item(441, 1057, -90, toilet);
+rectItem([584, 630, 893, 973], 'W', (g, w, d) => { vanity(g, w, d); g.position.y += 7 * S; });
+mirror(627.5, 630, 896, 970, 112, 210);
 
 // entrance & hallway
 // shoe cabinet opposite the front door and the hall console removed; a full-length mirror by the door instead,
-// and a full-height 40 cm closet on the bedroom-side wall of the wide hall, from the dining area to kids' room 2
+// and a full-height 60 cm closet (hanging, 109 cm left to walk) on the bedroom-side wall of the wide hall, from the dining area to kids' room 2
 mirror(509, 511, 712, 772, 30, 200);
-rectItem([660, 852, 519, 559], 'S', (g, w, d) => hallCloset(g, w, d, ceilAt(756, 539) - .5));
+rectItem([660, 852, 519, 579], 'S', (g, w, d) => hallCloset(g, w, d, ceilAt(756, 539) - .5));
 art(734, 834, 686.5, 688.5, 128, 196, 5);
 art(1000, 1080, 686.5, 688.5, 130, 190, 3);
 item(980, 604, 0, g => plant(g), true);
@@ -2614,7 +2610,7 @@ downlight(190, 110); downlight(380, 110); downlight(300, 300, 0.8); downlight(17
 downlight(570, 790); downlight(810, 600); downlight(1100, 630); downlight(1250, 560);
 bulb(631, 175, 240, 0.9, 4, 'rooms'); bulb(892, 175, 240, 0.9, 4, 'rooms'); bulb(756, 420, 240, 0.6, 3, 'rooms'); bulb(1078, 445, 240, 0.7, 3.5, 'rooms');
 bulb(1348, 190, 240, 0.9, 4.5, 'rooms'); bulb(1485, 545, 240, 0.8, 4, 'rooms'); bulb(210, 935, 240, 0.9, 4.5, 'rooms');
-bulb(505, 1000, 232, 0.6, 3, 'rooms');           // the parents' shower room
+bulb(530, 972, 232, 0.6, 3, 'rooms');           // the parents' shower room
 bulb(470, -20, 240, 0.6, 5);                     // balcony wall light
 
 
@@ -2855,7 +2851,7 @@ const PROBES = [   // [room, x, y, height]
   [2, 570, 90, 150], [2, 570, 240, 150], [2, 690, 100, 150], [3, 900, 100, 150], [3, 890, 250, 150], [3, 905, 430, 150],
   [4, 790, 470, 150], [4, 705, 400, 150], [5, 1090, 510, 150], [5, 1100, 330, 150], [6, 1110, 170, 150],
   [7, 1250, 120, 150], [7, 1250, 330, 150], [7, 1350, 250, 160], [8, 1400, 610, 150], [8, 1470, 500, 150], [8, 1590, 560, 150],
-  [9, 300, 840, 150], [9, 110, 880, 150], [9, 330, 1000, 160], [10, 470, 970, 150], [10, 570, 1010, 150],
+  [9, 300, 840, 150], [9, 110, 880, 150], [9, 330, 1000, 160], [10, 455, 965, 150], [10, 555, 950, 150],
   [13, 200, -110, 150], [13, 480, -90, 150], [13, 780, -100, 150],
 ].map(([room, x, y, z]) => ({ zone: zoneOf(room), x, y, z, f: new Float32Array(18) }));
 const volCells = (() => {
@@ -3198,7 +3194,7 @@ const SHOTS = [
   { name: 'הנוף', p: [330, -60, 156], t: [420, -700, 120], fov: 62 },
   { name: 'מבואה', p: [585, 885, 150], t: [560, 430, 112], fov: 62 },
   { name: 'חדר שינה 3', p: [60, 790, 150], t: [300, 1030, 92], fov: 70 },
-  { name: 'מקלחת', p: [412, 930, 150], t: [610, 1040, 95], fov: 74 },
+  { name: 'מקלחת', p: [415, 985, 160], t: [610, 955, 104], fov: 76 },
   { name: 'חדר ילדים 1', p: [600, 300, 150], t: [640, 40, 92], fov: 72 },
   { name: 'חדר ילדים 2', p: [925, 300, 150], t: [850, 40, 92], fov: 72 },
   { name: 'רחצה ילדים', p: [832, 495, 150], t: [690, 380, 96], fov: 74 },
@@ -3265,8 +3261,8 @@ const TOUR_KEYS = [
   [372, 640, 60, 705, 108],    // kitchen run
   [450, 632, 640, 420, 115],   // turn past the dining table
   [520, 625, 900, 600, 120],
-  [790, 612, 905, 430, 125],   // hall, kids' wing
-  [898, 572, 896, 300, 122],   // line up with the door before going through
+  [790, 634, 905, 430, 125],   // hall, kids' wing
+  [898, 582, 896, 300, 122],   // line up with the door before going through
   [896, 455, 892, 150, 116],
   [893, 314, 800, 60, 110],    // kids' room 2: desk under the window
   [884, 282, 975, 110, 105],   // bed in the far corner
